@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0be2d93bb28024b3bb6a5970bfd25dfc, type: 3}
+  m_Name: Soldier Data
+  m_EditorClassIdentifier: Assembly-CSharp::GameStructureSO.Game.Escape.Data.SoldierData
+  soldierName: Soldier
+  soldierID: 1
+  maxHealth: 100
+  initialHealth: 80
+  healthRegenRate: 0
+  forcedCrawlHealthThreshold: 60
+  moveSpeed: 2
+  runSpeed: 4
+  crouchSpeed: 0.5
+  crawlSpeed: 0.3
+  standingHeight: 2
+  crouchHeight: 1
+  crawlHeight: 0.6
+  stamina: 100
+  staminaDrainRate: 10
+  staminaRegenRate: 5
+  baseStealth: 30
+  movementStealthPenalty: 10
+  runningStealthPenalty: 25
+  crouchStealthBonus: 20
+  crawlStealthBonus: 30
+  knockbackForceHorizontal: 0.001
+  knockbackForceUp: 0.1
+  knockbackGravity: -1
+  knockbackDurationSeconds: 0.62

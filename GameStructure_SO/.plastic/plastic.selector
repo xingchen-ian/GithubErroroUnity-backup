@@ -1,0 +1,4 @@
+repository "GameStructure_SO/GameStructure_SO@123703@cloud"
+  path "/"
+    br "/main"
+    co "/main"
