@@ -1,15 +1,8 @@
 :root {
-  --mud: #2a2218;
-  --dirt: #3d3224;
-  --paper: #d8c7a1;
-  --paper-dark: #c4ae82;
-  --ink: #1a140c;
-  --faded: #5c4a32;
+  --ink: #1c140b;
+  --faded: #5a4630;
   --blood: #6b1c14;
   --blood-dry: #4a1812;
-  --pencil: #3a3428;
-  --rule: rgba(42, 70, 110, 0.18);
-  --margin: #b5524a;
 }
 
 * {
@@ -23,124 +16,98 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(ellipse at 20% 10%, rgba(90, 60, 30, 0.35), transparent 50%),
-    radial-gradient(ellipse at 80% 90%, rgba(20, 10, 6, 0.7), transparent 45%),
-    repeating-linear-gradient(
-      18deg,
-      #241b12 0 2px,
-      #2c2218 2px 5px,
-      #1f1812 5px 8px
-    );
+  min-height: 100vh;
   color: var(--ink);
   font-family: "Noto Serif SC", "Songti SC", serif;
-  line-height: 1.7;
+  line-height: 1.72;
+  background:
+    linear-gradient(180deg, rgba(8, 5, 3, 0.42), rgba(8, 5, 3, 0.62)),
+    url("./assets/desk-mud.jpg") center / cover no-repeat fixed;
 }
 
 .desk {
-  max-width: 820px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: 48px 16px 80px;
+  padding: 56px 16px 96px;
 }
 
 .notebook {
   position: relative;
   background:
-    radial-gradient(ellipse at 18% 12%, rgba(90, 40, 20, 0.16), transparent 28%),
-    radial-gradient(circle at 82% 8%, rgba(90, 22, 16, 0.22), transparent 22%),
-    radial-gradient(ellipse at 70% 78%, rgba(60, 42, 18, 0.18), transparent 30%),
-    linear-gradient(180deg, #e4d3ad 0%, var(--paper) 40%, #cbb48a 100%);
+    linear-gradient(90deg, rgba(40, 24, 10, 0.18) 0 18px, transparent 52px),
+    url("./assets/paper-texture.jpg") center / cover no-repeat;
   box-shadow:
-    0 1px 0 rgba(255, 236, 200, 0.25) inset,
-    0 18px 50px rgba(0, 0, 0, 0.55),
-    8px 0 0 #b89a6a;
-  border-radius: 2px 10px 8px 2px;
-  padding: 54px 48px 64px 92px;
+    0 1px 0 rgba(255, 236, 200, 0.18) inset,
+    -18px 0 28px rgba(0, 0, 0, 0.28),
+    0 28px 70px rgba(0, 0, 0, 0.62);
+  border-radius: 2px 8px 10px 3px;
+  padding: 58px 8% 72px 14%;
   overflow: hidden;
-}
-
-.notebook::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 31px,
-      var(--rule) 31px 32px
-    );
-  mask-image: linear-gradient(to bottom, transparent 70px, #000 110px);
-  opacity: 0.7;
 }
 
 .notebook::after {
   content: "";
   position: absolute;
-  left: 64px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--margin);
-  opacity: 0.55;
-}
-
-.stain {
-  position: absolute;
+  inset: 0;
   pointer-events: none;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(0, 0, 0, 0.18), transparent 36%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent 8%);
   mix-blend-mode: multiply;
 }
 
+.stain,
+.rings,
+.tape {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rings {
+  left: 0;
+  top: 6%;
+  height: 88%;
+  width: 78px;
+  object-fit: cover;
+  object-position: left center;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+
 .stain.coffee {
-  width: 160px;
-  height: 160px;
-  right: 36px;
-  top: 120px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 14px rgba(92, 52, 18, 0.18);
-  background: radial-gradient(circle, transparent 54%, rgba(92, 52, 18, 0.16) 56%, transparent 62%);
+  width: 210px;
+  right: 4%;
+  top: 9%;
+  mix-blend-mode: multiply;
+  opacity: 0.72;
   transform: rotate(-8deg);
 }
 
 .stain.mud {
-  width: 220px;
-  height: 140px;
-  left: -30px;
-  bottom: 80px;
-  background: radial-gradient(ellipse, rgba(48, 32, 16, 0.28), transparent 70%);
-  filter: blur(1px);
+  width: 280px;
+  left: -4%;
+  bottom: 4%;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
 }
 
 .stain.blood {
-  width: 90px;
-  height: 70px;
-  right: 70px;
-  bottom: 160px;
-  background: radial-gradient(circle at 40% 40%, rgba(90, 18, 14, 0.35), transparent 70%);
-  transform: rotate(20deg);
+  width: 170px;
+  right: 8%;
+  bottom: 18%;
+  mix-blend-mode: multiply;
+  opacity: 0.7;
+  transform: rotate(16deg);
 }
 
-.binding {
-  position: absolute;
-  left: 18px;
-  top: 28px;
-  bottom: 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-}
-
-.binding span {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #5a4a38, #1a140e);
-  box-shadow: 1px 1px 0 rgba(255, 230, 180, 0.2);
+header,
+section,
+footer {
+  position: relative;
+  z-index: 1;
 }
 
 header {
-  position: relative;
-  z-index: 1;
   margin-bottom: 28px;
 }
 
@@ -161,7 +128,8 @@ header {
   font-family: "Special Elite", monospace;
   letter-spacing: 0.18em;
   transform: rotate(-3deg);
-  opacity: 0.8;
+  opacity: 0.82;
+  background: rgba(232, 214, 176, 0.25);
 }
 
 h1 {
@@ -170,12 +138,12 @@ h1 {
   font-weight: 400;
   line-height: 0.95;
   margin: 12px 0 8px;
+  text-shadow: 0 1px 0 rgba(255, 240, 210, 0.25);
 }
 
 .subtitle {
   font-family: "Ma Shan Zheng", cursive;
-  font-size: 1.6rem;
-  color: var(--pencil);
+  font-size: 1.65rem;
   margin: 0 0 8px;
 }
 
@@ -187,13 +155,11 @@ h1 {
 
 .smear {
   text-decoration: line-through;
-  text-decoration-color: rgba(26, 20, 12, 0.7);
+  text-decoration-color: rgba(26, 20, 12, 0.75);
   text-decoration-thickness: 2px;
 }
 
 section {
-  position: relative;
-  z-index: 1;
   margin: 42px 0;
 }
 
@@ -202,8 +168,6 @@ h2 {
   font-size: 2rem;
   font-weight: 400;
   margin: 0 0 10px;
-  border-bottom: 1px dashed rgba(26, 20, 12, 0.25);
-  padding-bottom: 4px;
 }
 
 .date {
@@ -215,7 +179,7 @@ h2 {
 
 p {
   margin: 0 0 0.9em;
-  font-size: 1.05rem;
+  font-size: 1.06rem;
 }
 
 .cut {
@@ -242,52 +206,32 @@ p {
 
 .photo {
   float: right;
-  width: 168px;
-  margin: 0 0 12px 18px;
-  padding: 8px 8px 22px;
-  background: #efe6d0;
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.25);
-  transform: rotate(4deg);
-}
-
-.photo .frame {
-  height: 110px;
-  background:
-    linear-gradient(180deg, #2a2418 0%, #4a3a22 40%, #1a140c 100%);
+  width: 196px;
+  margin: 0 0 14px 18px;
   position: relative;
-  overflow: hidden;
+  transform: rotate(3.5deg);
 }
 
-.photo .frame::before,
-.photo .frame::after {
-  content: "";
-  position: absolute;
-  background: #8a9a72;
-  opacity: 0.45;
+.photo img.print {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 3px 6px 14px rgba(0, 0, 0, 0.45);
 }
 
-.photo .frame::before {
-  width: 36px;
-  height: 10px;
-  left: 50%;
-  top: 22px;
-  transform: translateX(-50%);
-  clip-path: polygon(20% 100%, 50% 0, 80% 100%);
-}
-
-.photo .frame::after {
-  width: 18px;
-  height: 34px;
-  left: 46%;
-  bottom: 14px;
-  background: #6b5a3a;
+.photo .tape {
+  width: 118px;
+  top: -18px;
+  left: 38px;
+  mix-blend-mode: multiply;
+  opacity: 0.88;
+  transform: rotate(-8deg);
 }
 
 .photo figcaption {
   font-family: "Ma Shan Zheng", cursive;
-  font-size: 0.95rem;
+  font-size: 1rem;
   margin-top: 6px;
-  color: var(--pencil);
 }
 
 .log {
@@ -309,10 +253,6 @@ p {
   line-height: 1.2;
 }
 
-.mark.done {
-  color: var(--ink);
-}
-
 .mark.wip {
   color: var(--blood);
 }
@@ -323,23 +263,24 @@ p {
 
 .priority {
   margin-top: 18px;
-  padding: 10px 12px;
-  border: 1px solid rgba(107, 28, 20, 0.35);
-  background: rgba(107, 28, 20, 0.06);
+  padding: 12px 14px;
+  background: rgba(70, 22, 16, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(90, 28, 20, 0.28);
 }
 
-.loop {
+.loop,
+.tally {
   font-family: "Special Elite", monospace;
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
+}
+
+.tally {
+  letter-spacing: 0.2em;
+  color: var(--blood-dry);
 }
 
 footer {
-  position: relative;
-  z-index: 1;
   margin-top: 36px;
   padding-top: 16px;
-  border-top: 1px solid rgba(26, 20, 12, 0.2);
   font-size: 0.95rem;
 }
 
@@ -347,23 +288,17 @@ footer a {
   color: var(--blood-dry);
 }
 
-.tally {
-  font-family: "Special Elite", monospace;
-  letter-spacing: 0.2em;
-  color: var(--blood-dry);
-}
-
 @media (max-width: 680px) {
   .notebook {
-    padding: 40px 22px 48px 56px;
+    padding: 42px 7% 52px 16%;
   }
 
-  .notebook::after {
-    left: 40px;
+  .rings {
+    width: 54px;
   }
 
   .photo {
     float: none;
-    margin: 0 0 16px;
+    margin: 0 auto 18px;
   }
 }
