@@ -3,6 +3,7 @@
   --faded: #5a4630;
   --blood: #6b1c14;
   --blood-dry: #4a1812;
+  --paper-ink-shadow: 0 1px 0 rgba(255, 236, 205, 0.22);
 }
 
 * {
@@ -12,166 +13,123 @@
 html,
 body {
   margin: 0;
-  min-height: 100%;
 }
 
 body {
-  min-height: 100vh;
+  background: #0c0906;
   color: var(--ink);
   font-family: "Noto Serif SC", "Songti SC", serif;
   line-height: 1.72;
-  background:
-    linear-gradient(180deg, rgba(8, 5, 3, 0.42), rgba(8, 5, 3, 0.62)),
-    url("./assets/desk-mud.jpg") center / cover no-repeat fixed;
 }
 
-.desk {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 56px 16px 96px;
-}
-
-.notebook {
+.scene {
   position: relative;
-  background:
-    linear-gradient(90deg, rgba(40, 24, 10, 0.18) 0 18px, transparent 52px),
-    url("./assets/paper-texture.jpg") center / cover no-repeat;
-  box-shadow:
-    0 1px 0 rgba(255, 236, 200, 0.18) inset,
-    -18px 0 28px rgba(0, 0, 0, 0.28),
-    0 28px 70px rgba(0, 0, 0, 0.62);
-  border-radius: 2px 8px 10px 3px;
-  padding: 58px 8% 72px 14%;
+  min-height: 92vh;
   overflow: hidden;
+  color: #f0e6d2;
 }
 
-.notebook::after {
-  content: "";
+.scene-photo {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 8% 0%, rgba(0, 0, 0, 0.18), transparent 36%),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent 8%);
-  mix-blend-mode: multiply;
-}
-
-.stain,
-.rings,
-.tape {
-  position: absolute;
-  pointer-events: none;
-}
-
-.rings {
-  left: 0;
-  top: 6%;
-  height: 88%;
-  width: 78px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: left center;
-  mix-blend-mode: multiply;
-  opacity: 0.92;
+  object-position: center 40%;
+  filter: contrast(1.08) saturate(0.92);
 }
 
-.stain.coffee {
-  width: 210px;
-  right: 4%;
-  top: 9%;
-  mix-blend-mode: multiply;
-  opacity: 0.72;
-  transform: rotate(-8deg);
+.scene-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 5, 2, 0.15) 0%, rgba(8, 5, 2, 0.28) 46%, rgba(8, 5, 2, 0.78) 100%);
 }
 
-.stain.mud {
-  width: 280px;
-  left: -4%;
-  bottom: 4%;
-  mix-blend-mode: multiply;
-  opacity: 0.55;
-}
-
-.stain.blood {
-  width: 170px;
-  right: 8%;
-  bottom: 18%;
-  mix-blend-mode: multiply;
-  opacity: 0.7;
-  transform: rotate(16deg);
-}
-
-header,
-section,
-footer {
+.scene-copy {
   position: relative;
   z-index: 1;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: min(46vh, 420px) 24px 48px;
 }
 
-header {
-  margin-bottom: 28px;
+.meta,
+.date,
+.tagline,
+.loop,
+.tally,
+.stamp {
+  font-family: "Special Elite", "Courier New", monospace;
 }
 
 .meta {
-  font-family: "Special Elite", "Courier New", monospace;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  color: var(--faded);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-.stamp {
-  display: inline-block;
-  margin-top: 10px;
-  padding: 4px 10px;
-  border: 2px solid var(--blood);
-  color: var(--blood);
-  font-family: "Special Elite", monospace;
-  letter-spacing: 0.18em;
-  transform: rotate(-3deg);
-  opacity: 0.82;
-  background: rgba(232, 214, 176, 0.25);
+  font-size: 13px;
+  opacity: 0.86;
 }
 
 h1 {
-  font-family: "Ma Shan Zheng", "Noto Serif SC", cursive;
-  font-size: clamp(3.2rem, 8vw, 5.4rem);
+  font-family: "Ma Shan Zheng", cursive;
+  font-size: clamp(4rem, 12vw, 8rem);
   font-weight: 400;
-  line-height: 0.95;
-  margin: 12px 0 8px;
-  text-shadow: 0 1px 0 rgba(255, 240, 210, 0.25);
+  line-height: 0.9;
+  margin: 10px 0 8px;
 }
 
 .subtitle {
   font-family: "Ma Shan Zheng", cursive;
-  font-size: 1.65rem;
-  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  margin: 0 0 10px;
 }
 
 .tagline {
-  font-family: "Special Elite", monospace;
   margin: 0;
-  color: var(--blood-dry);
+  color: #d7b09a;
 }
 
-.smear {
-  text-decoration: line-through;
-  text-decoration-color: rgba(26, 20, 12, 0.75);
-  text-decoration-thickness: 2px;
+.desk {
+  max-width: 1180px;
+  margin: -80px auto 0;
+  padding: 0 16px 80px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 28px;
+  align-items: start;
 }
 
-section {
-  margin: 42px 0;
+.sheet {
+  position: relative;
+  isolation: isolate;
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(255, 230, 190, 0.16) inset;
+}
+
+.sheet-skin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+.sheet-ink {
+  position: relative;
+  z-index: 1;
+  padding: 54px 8% 64px 13%;
 }
 
 h2 {
   font-family: "Ma Shan Zheng", cursive;
   font-size: 2rem;
   font-weight: 400;
-  margin: 0 0 10px;
+  margin: 1.6em 0 0.4em;
 }
 
 .date {
-  font-family: "Special Elite", monospace;
   font-size: 12px;
   color: var(--faded);
   margin-bottom: 8px;
@@ -180,13 +138,20 @@ h2 {
 p {
   margin: 0 0 0.9em;
   font-size: 1.06rem;
+  text-shadow: var(--paper-ink-shadow);
 }
 
 .cut {
   color: var(--blood-dry);
 }
 
-.rules {
+.smear {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.rules,
+.log {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -204,42 +169,6 @@ p {
   color: var(--blood);
 }
 
-.photo {
-  float: right;
-  width: 196px;
-  margin: 0 0 14px 18px;
-  position: relative;
-  transform: rotate(3.5deg);
-}
-
-.photo img.print {
-  display: block;
-  width: 100%;
-  height: auto;
-  box-shadow: 3px 6px 14px rgba(0, 0, 0, 0.45);
-}
-
-.photo .tape {
-  width: 118px;
-  top: -18px;
-  left: 38px;
-  mix-blend-mode: multiply;
-  opacity: 0.88;
-  transform: rotate(-8deg);
-}
-
-.photo figcaption {
-  font-family: "Ma Shan Zheng", cursive;
-  font-size: 1rem;
-  margin-top: 6px;
-}
-
-.log {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
 .log li {
   display: grid;
   grid-template-columns: 1.4em 1fr;
@@ -250,7 +179,6 @@ p {
 .mark {
   font-family: "Ma Shan Zheng", cursive;
   font-size: 1.3rem;
-  line-height: 1.2;
 }
 
 .mark.wip {
@@ -268,11 +196,6 @@ p {
   box-shadow: inset 0 0 0 1px rgba(90, 28, 20, 0.28);
 }
 
-.loop,
-.tally {
-  font-family: "Special Elite", monospace;
-}
-
 .tally {
   letter-spacing: 0.2em;
   color: var(--blood-dry);
@@ -280,7 +203,6 @@ p {
 
 footer {
   margin-top: 36px;
-  padding-top: 16px;
   font-size: 0.95rem;
 }
 
@@ -288,17 +210,71 @@ footer a {
   color: var(--blood-dry);
 }
 
-@media (max-width: 680px) {
-  .notebook {
-    padding: 42px 7% 52px 16%;
+.evidence {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 100px;
+}
+
+.polaroid,
+.scrap {
+  margin: 0;
+  background: #efe6d2;
+  padding: 10px 10px 36px;
+  box-shadow: 4px 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.polaroid {
+  transform: rotate(3deg);
+  padding: 0;
+  background: transparent;
+}
+
+.polaroid img,
+.scrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.polaroid img {
+  box-shadow: 4px 12px 28px rgba(0, 0, 0, 0.5);
+}
+
+.scrap {
+  transform: rotate(-2.5deg);
+}
+
+.polaroid figcaption,
+.scrap figcaption {
+  font-family: "Ma Shan Zheng", cursive;
+  font-size: 1.05rem;
+  padding: 8px 6px 0;
+  color: #f3e6c8;
+}
+
+.scrap figcaption {
+  color: var(--ink);
+}
+
+@media (max-width: 920px) {
+  .desk {
+    grid-template-columns: 1fr;
+    margin-top: -40px;
   }
 
-  .rings {
-    width: 54px;
+  .evidence {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-top: 0;
   }
 
-  .photo {
-    float: none;
-    margin: 0 auto 18px;
+  .polaroid,
+  .scrap {
+    flex: 1 1 220px;
   }
 }

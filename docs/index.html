@@ -17,28 +17,30 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="desk">
-      <article class="notebook">
-        <img class="rings" src="./assets/binder-rings.jpg" alt="" />
-        <img class="stain coffee" src="./assets/coffee-stain.jpg" alt="" />
-        <img class="stain mud" src="./assets/mud-smear.jpg" alt="" />
-        <img class="stain blood" src="./assets/blood-stain.jpg" alt="" />
+    <header class="scene">
+      <img
+        class="scene-photo"
+        src="./assets/desk-mud.jpg"
+        alt="潮湿的掩体木桌，煤油灯，泥和旧纸"
+      />
+      <div class="scene-veil"></div>
+      <div class="scene-copy">
+        <p class="meta">Field notebook · recovered from the dugout</p>
+        <h1>ESCAPE</h1>
+        <p class="subtitle">如果被看见，就很难再站起来。</p>
+        <p class="tagline">Stay Hidden, Stay Alive.</p>
+      </div>
+    </header>
 
-        <header>
-          <p class="meta">Field notebook · unknown grid · day ?</p>
-          <h1>ESCAPE</h1>
-          <p class="subtitle">如果被看见，就很难再站起来。</p>
-          <p class="tagline">Stay Hidden, Stay Alive.</p>
-          <div class="stamp">NOT FOR DISPLAY YET</div>
-        </header>
-
-        <section>
+    <main class="desk">
+      <article class="sheet">
+        <img
+          class="sheet-skin"
+          src="./assets/paper-texture.jpg"
+          alt="发潮起皱的笔记本内页"
+        />
+        <div class="sheet-ink">
           <p class="date">纸页发潮。铅笔断过一次。</p>
-          <figure class="photo">
-            <img class="tape" src="./assets/tape.jpg" alt="" />
-            <img class="print" src="./assets/polaroid-drone.jpg" alt="泥地上空的无人机照片" />
-            <figcaption>上面那个不像鸟。</figcaption>
-          </figure>
           <p>
             这不是英雄故事。我只是一个要活着走出泥地的人。头顶有东西在响，声音很轻，像虫子，但虫子不会把人从中间切开。
           </p>
@@ -48,9 +50,7 @@
           <p class="cut">
             它看我们的方式，和我们看蚂蚁的方式一样。蚂蚁不知道天空里有一只手。
           </p>
-        </section>
 
-        <section>
           <h2>还记得的规则</h2>
           <p class="date">写给下一个拿起这本子的人。如果还有人。</p>
           <ul class="rules">
@@ -63,9 +63,7 @@
               它动手的时候，会有一段真实战场影像被对上。伤害不是特效，是别人已经死过一次的画面。
             </li>
           </ul>
-        </section>
 
-        <section>
           <h2>影像</h2>
           <p>
             攻击发生时，系统从视频库里找最像这一击的片段播出来。白模战场忽然变成别人的尸体、烟和土。素材对不上就退回空白——空白也比假装仁慈好。
@@ -73,44 +71,18 @@
           <p>
             成片很大，不进仓库。这里只记下这件事本身：游戏里的死，要接回现实里的死。
           </p>
-        </section>
 
-        <section>
           <h2>本子上的进度</h2>
           <p class="date">对照工程清单。铅笔会改。</p>
           <ul class="log">
-            <li>
-              <span class="mark done">✓</span>
-              <span>还能走、能趴、能藏。无人机在转，会投弹，会撞下来。</span>
-            </li>
-            <li>
-              <span class="mark done">✓</span>
-              <span>随机出生。逃出边界算活。死了有结算。</span>
-            </li>
-            <li>
-              <span class="mark done">✓</span>
-              <span>倒下之后身体不再像开关，而像一具被打翻的东西。</span>
-            </li>
-            <li>
-              <span class="mark done">✓</span>
-              <span>视频切割、命名、片库和匹配逻辑已经写上。场景里也挂了库。</span>
-            </li>
-            <li>
-              <span class="mark wip">×</span>
-              <span>致命一击时，片子必须稳定全屏播出来。还没敢勾完。</span>
-            </li>
-            <li>
-              <span class="mark todo">□</span>
-              <span>每一局只允许一种无人机。现在两种都还可能来。</span>
-            </li>
-            <li>
-              <span class="mark todo">□</span>
-              <span>平时是白模。被砸中的那一块要突然变得太真实。</span>
-            </li>
-            <li>
-              <span class="mark todo">□</span>
-              <span>展陈循环：招揽 → 进入 → 逃 → 结果 → 再来。还要能通宵自己转。</span>
-            </li>
+            <li><span class="mark done">✓</span><span>还能走、能趴、能藏。无人机在转，会投弹，会撞下来。</span></li>
+            <li><span class="mark done">✓</span><span>随机出生。逃出边界算活。死了有结算。</span></li>
+            <li><span class="mark done">✓</span><span>倒下之后身体不再像开关，而像一具被打翻的东西。</span></li>
+            <li><span class="mark done">✓</span><span>视频切割、命名、片库和匹配逻辑已经写上。场景里也挂了库。</span></li>
+            <li><span class="mark wip">×</span><span>致命一击时，片子必须稳定全屏播出来。还没敢勾完。</span></li>
+            <li><span class="mark todo">□</span><span>每一局只允许一种无人机。现在两种都还可能来。</span></li>
+            <li><span class="mark todo">□</span><span>平时是白模。被砸中的那一块要突然变得太真实。</span></li>
+            <li><span class="mark todo">□</span><span>展陈循环：招揽 → 进入 → 逃 → 结果 → 再来。还要能通宵自己转。</span></li>
           </ul>
           <div class="priority">
             <p class="date">先做这几件</p>
@@ -122,16 +94,31 @@
             <p class="loop">Attract → Intro → Run → Result → Reset</p>
             <p class="tally">|||| |||| |||| &nbsp; 数过。数不清。</p>
           </div>
-        </section>
 
-        <footer>
-          <p>
-            主线在 <code>GameStructure_SO</code>。这本日记对应仓库
-            <a href="https://github.com/xingchen-ian/GithubErroroUnity-backup">GithubErroroUnity-backup</a>。
-          </p>
-          <p>还没有可发给观众的版本。先把人从泥里送出去。</p>
-        </footer>
+          <footer>
+            <p>
+              主线在 <code>GameStructure_SO</code>。仓库
+              <a href="https://github.com/xingchen-ian/GithubErroroUnity-backup">GithubErroroUnity-backup</a>。
+            </p>
+            <p>还没有可发给观众的版本。先把人从泥里送出去。</p>
+          </footer>
+        </div>
       </article>
-    </div>
+
+      <aside class="evidence" aria-label="从现场带回来的照片">
+        <figure class="polaroid">
+          <img src="./assets/polaroid-drone.jpg" alt="泥地上空的无人机" />
+          <figcaption>上面那个不像鸟。</figcaption>
+        </figure>
+        <figure class="scrap">
+          <img src="./assets/mud-smear.jpg" alt="纸上的湿泥" />
+          <figcaption>泥还没干。</figcaption>
+        </figure>
+        <figure class="scrap">
+          <img src="./assets/blood-stain.jpg" alt="纸上的干血点" />
+          <figcaption>不是墨水。</figcaption>
+        </figure>
+      </aside>
+    </main>
   </body>
 </html>
