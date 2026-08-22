@@ -98,5 +98,12 @@ InitTestScene*.unity*
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
 
-# Local large media backup
-GameStructure_SO/Assets/Videos/
+# Local large media backup (scripts/tools under Videos/ are tracked)
+GameStructure_SO/Assets/Videos/_Source/
+GameStructure_SO/Assets/Videos/_Cuts/
+GameStructure_SO/Assets/Videos/Clips/*.mp4
+GameStructure_SO/Assets/Videos/**/*.mp4
+GameStructure_SO/Assets/Videos/**/*.mov
+GameStructure_SO/Assets/Videos/**/*.webm
+GameStructure_SO/Assets/Videos/**/*.avi
+GameStructure_SO/Assets/Videos/**/*.m4v

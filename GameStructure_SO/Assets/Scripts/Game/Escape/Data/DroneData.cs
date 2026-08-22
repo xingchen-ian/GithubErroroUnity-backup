@@ -72,6 +72,9 @@ namespace GameStructureSO.Game.Escape.Data
         public float crawlRediscoveryChanceMultiplier = 0.5f;
 
         [Header("Attack Settings")]
+        [Tooltip("每次运行时随机选择攻击模式。开启后 attackMode 只作为 Inspector 里的默认显示值。")]
+        public bool randomizeAttackMode = true;
+
         [Tooltip("攻击模式：0=投弹攻击, 1=自杀攻击")]
         [Range(0, 1)]
         public int attackMode = 0;
@@ -83,6 +86,10 @@ namespace GameStructureSO.Game.Escape.Data
         [Tooltip("投弹攻击范围")]
         [Range(1, 20)]
         public float bombRadius = 5f;
+
+        [Tooltip("炸弹下落路径探测半径，用于命中屋顶/墙面")]
+        [Range(0.01f, 2f)]
+        public float bombImpactProbeRadius = 0.2f;
 
         [Tooltip("投弹攻击次数")]
         [Range(1, 5)]
@@ -128,6 +135,113 @@ namespace GameStructureSO.Game.Escape.Data
         [Range(10, 50)]
         public float suicideSpeed = 30f;
 
+        [Header("Suicide Approach Variation")]
+        [Tooltip("自杀攻击起冲点距离目标的最小水平距离")]
+        [Range(2f, 40f)]
+        public float suicideApproachMinDistance = 6f;
+
+        [Tooltip("自杀攻击起冲点距离目标的最大水平距离")]
+        [Range(4f, 80f)]
+        public float suicideApproachMaxDistance = 28f;
+
+        [Tooltip("自杀攻击起冲点的最低高度")]
+        [Range(0.5f, 40f)]
+        public float suicideApproachMinHeight = 2.5f;
+
+        [Tooltip("自杀攻击起冲点的最高高度")]
+        [Range(1f, 60f)]
+        public float suicideApproachMaxHeight = 24f;
+
+        [Tooltip("自杀攻击进入起冲点时的移动速度")]
+        [Range(2f, 30f)]
+        public float suicideSetupSpeed = 10f;
+
+        [Tooltip("低速贴近爆炸的概率。0=总是高速冲击，1=总是慢速贴近")]
+        [Range(0f, 1f)]
+        public float suicideSlowApproachChance = 0.35f;
+
+        [Tooltip("低速贴近爆炸时的移动速度")]
+        [Range(0.5f, 12f)]
+        public float suicideSlowApproachSpeed = 3f;
+
+        [Tooltip("低速贴近时，最后瞄向士兵身体的大致高度")]
+        [Range(0.1f, 2.5f)]
+        public float suicideBodyTargetHeight = 1.1f;
+
+        [Tooltip("慢速贴近到目标附近后，爆炸前停留时间范围")]
+        public Vector2 suicideSlowDetonationDelayRange = new Vector2(0.2f, 1.2f);
+
+        [Tooltip("慢速贴近距离目标多近时主动引爆，避免无人机把角色顶走")]
+        [Range(0.2f, 5f)]
+        public float suicideSlowDetonationDistance = 1.2f;
+
+        [Tooltip("高速俯冲距离目标多近时主动引爆")]
+        [Range(0.1f, 3f)]
+        public float suicideDiveDetonationDistance = 0.6f;
+
+        [Tooltip("自杀攻击路径探测半径，用于提前发现士兵或建筑物碰撞")]
+        [Range(0.05f, 2f)]
+        public float suicideImpactProbeRadius = 0.35f;
+
+        [Tooltip("高速俯冲进入该距离后视为终端冲刺，撞到建筑物会爆炸；距离更远时尝试绕开")]
+        [Range(1f, 20f)]
+        public float suicideTerminalDistance = 5f;
+
+        [Tooltip("非终端阶段遇到障碍物时向上绕行的比例")]
+        [Range(0f, 2f)]
+        public float suicideAvoidanceUpBias = 0.45f;
+
+        [Header("Obstacle Avoidance")]
+        [Tooltip("普通飞行避障探测半径")]
+        [Range(0.05f, 3f)]
+        public float obstacleAvoidanceProbeRadius = 0.45f;
+
+        [Tooltip("普通飞行避障向上绕行比例")]
+        [Range(0f, 3f)]
+        public float obstacleAvoidanceUpBias = 0.8f;
+
+        [Tooltip("普通飞行避障横向绕行比例")]
+        [Range(0f, 3f)]
+        public float obstacleAvoidanceSideBias = 0.8f;
+
+        [Tooltip("阻挡检测层。默认 Everything；如果只想让建筑/地面挡无人机，可在 Inspector 中指定 Layer")]
+        public LayerMask obstacleLayerMask = ~0;
+
+        [Tooltip("自杀攻击期间关闭无人机自身碰撞体，避免物理上推开玩家")]
+        public bool disableCollisionDuringSuicideAttack = true;
+
+        [Header("Suicide Knockback")]
+        [Tooltip("自杀爆炸把士兵短距离推开的水平距离，单位米")]
+        [Range(0f, 5f)]
+        public float suicideKnockbackDistance = 1f;
+
+        [Tooltip("自杀爆炸短距离击退持续时间")]
+        [Range(0.05f, 1f)]
+        public float suicideKnockbackDuration = 0.25f;
+
+        [Tooltip("自杀爆炸短距离击退的向上速度，保持很小即可")]
+        [Range(0f, 5f)]
+        public float suicideKnockbackUpVelocity = 0.6f;
+
+        [Header("Drone Respawn Pressure")]
+        [Tooltip("无人机自杀爆炸或撞毁后是否重新出现，保持场景中的持续压力")]
+        public bool respawnAfterSuicideExplosion = true;
+
+        [Tooltip("无人机爆炸后重新出现的随机等待时间")]
+        public Vector2 respawnDelayRange = new Vector2(5f, 12f);
+
+        [Tooltip("重生点距离玩家/巡逻中心的最小水平距离")]
+        [Range(5f, 100f)]
+        public float respawnMinDistance = 18f;
+
+        [Tooltip("重生点距离玩家/巡逻中心的最大水平距离")]
+        [Range(10f, 160f)]
+        public float respawnMaxDistance = 45f;
+
+        [Tooltip("重生高度")]
+        [Range(2f, 60f)]
+        public float respawnHeight = 18f;
+
         [Header("Visual Settings")]
         [Tooltip("无人机预制体")]
         public GameObject dronePrefab;
@@ -168,4 +282,3 @@ namespace GameStructureSO.Game.Escape.Data
         }
     }
 }
-

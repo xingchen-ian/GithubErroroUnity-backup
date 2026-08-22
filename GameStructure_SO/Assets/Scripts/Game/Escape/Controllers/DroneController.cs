@@ -73,11 +73,37 @@ namespace GameStructureSO.Game.Escape.Controllers
         private Vector3 currentVelocity;
         private float lastDetectionCheck = 0f;
         private DroneCameraUI cameraUI;
+        private AttackType selectedAttackType = AttackType.Bomb;
+        private Vector3 lastSuicideAttackStartPosition;
+        private Collider[] droneColliders;
+        private bool[] droneColliderOriginalStates;
+        private Renderer[] droneRenderers;
+        private bool[] droneRendererOriginalStates;
+        private bool isRespawning;
+
+        public AttackType SelectedAttackType => selectedAttackType;
 
         private void Start()
         {
+            SelectAttackTypeForRun();
             InitializePatrol();
             InitializeCamera();
+        }
+
+        private void SelectAttackTypeForRun()
+        {
+            if (droneData == null) return;
+
+            if (droneData.randomizeAttackMode)
+            {
+                selectedAttackType = Random.value < 0.5f ? AttackType.Bomb : AttackType.Suicide;
+            }
+            else
+            {
+                selectedAttackType = droneData.attackMode == 1 ? AttackType.Suicide : AttackType.Bomb;
+            }
+
+            Debug.Log($"[DroneController] Selected attack type for this run: {selectedAttackType}");
         }
 
         /// <summary>
@@ -105,6 +131,7 @@ namespace GameStructureSO.Game.Escape.Controllers
         private void Update()
         {
             if (droneData == null) return;
+            if (isRespawning) return;
 
             // 更新摄影机位置
             UpdateCameraPosition();
@@ -251,9 +278,7 @@ namespace GameStructureSO.Game.Escape.Controllers
             if (patrolPoints == null || patrolPoints.Length == 0) return;
 
             Vector3 targetPoint = patrolPoints[currentPatrolIndex];
-            Vector3 direction = (targetPoint - transform.position).normalized;
-
-            transform.position += direction * droneData.patrolSpeed * Time.deltaTime;
+            MoveDroneWithObstacleAvoidance(targetPoint, droneData.patrolSpeed);
             transform.LookAt(targetPoint);
 
             // 到达巡逻点，前往下一个
@@ -287,12 +312,11 @@ namespace GameStructureSO.Game.Escape.Controllers
             }
 
             // 移动到随机目标点
-            Vector3 direction = (randomPatrolTarget - transform.position).normalized;
             float distance = Vector3.Distance(transform.position, randomPatrolTarget);
 
             if (distance > 1f)
             {
-                transform.position += direction * droneData.patrolSpeed * Time.deltaTime;
+                MoveDroneWithObstacleAvoidance(randomPatrolTarget, droneData.patrolSpeed);
                 transform.LookAt(randomPatrolTarget);
             }
             else
@@ -427,13 +451,12 @@ namespace GameStructureSO.Game.Escape.Controllers
             if (targetTransform == null) return;
 
             Vector3 targetAbove = targetTransform.position + Vector3.up * droneData.attackHeight;
-            Vector3 direction = (targetAbove - transform.position).normalized;
             float distance = Vector3.Distance(transform.position, targetAbove);
 
             // 使用阈值判断，只要大概在目标上方就可以
             if (distance > droneData.arrivalThreshold)
             {
-                transform.position += direction * droneData.patrolSpeed * Time.deltaTime;
+                MoveDroneWithObstacleAvoidance(targetAbove, droneData.patrolSpeed);
                 transform.LookAt(targetAbove);
             }
         }
@@ -473,7 +496,7 @@ namespace GameStructureSO.Game.Escape.Controllers
 
             if (distance < droneData.retreatDistance)
             {
-                transform.position += direction * droneData.retreatSpeed * Time.deltaTime;
+                MoveDroneWithObstacleAvoidance(transform.position + direction * droneData.retreatDistance, droneData.retreatSpeed);
                 transform.LookAt(targetTransform.position);
             }
             else
@@ -490,13 +513,26 @@ namespace GameStructureSO.Game.Escape.Controllers
         {
             if (droneData == null || targetTransform == null) yield break;
 
+            if (selectedAttackType == AttackType.Suicide)
+            {
+                yield return SuicideOnlyAttackSequence();
+                yield break;
+            }
+
+            yield return BombOnlyAttackSequence();
+        }
+
+        private IEnumerator BombOnlyAttackSequence()
+        {
+            if (droneData == null || targetTransform == null) yield break;
+
             // 阶段1: 飞到目标上方
             currentAttackPhase = AttackPhase.MovingToTarget;
-            Vector3 targetAbove = targetTransform.position + Vector3.up * droneData.attackHeight;
             
             // 使用阈值判断，只要大概在目标上方就可以开始投弹
             while (!IsAboveTarget())
             {
+                if (targetTransform == null) yield break;
                 yield return null; // 等待移动到目标上方（在Update中处理）
             }
 
@@ -518,18 +554,6 @@ namespace GameStructureSO.Game.Escape.Controllers
                     DropBomb(targetTransform.position);
                 }
 
-                if (EscapeManager.Instance != null)
-                {
-                    EscapeManager.Instance.OnPlayerAttacked(
-                        droneData,
-                        targetTransform.position,
-                        AttackType.Bomb,
-                        droneData.bombDamage,
-                        transform.position,
-                        targetTransform.position
-                    );
-                }
-
                 yield return new WaitForSeconds(droneData.bombInterval);
             }
 
@@ -539,22 +563,28 @@ namespace GameStructureSO.Game.Escape.Controllers
             currentAttackPhase = AttackPhase.Retreating;
             retreatPosition = targetTransform.position + (transform.position - targetTransform.position).normalized * droneData.retreatDistance;
             
-            while (Vector3.Distance(transform.position, targetTransform.position) < droneData.retreatDistance)
+            while (targetTransform != null && Vector3.Distance(transform.position, targetTransform.position) < droneData.retreatDistance)
             {
                 yield return null; // 等待飞离目标（在Update中处理）
             }
 
-            Debug.Log("[DroneController] Retreat complete, waiting for suicide attack");
+            Debug.Log("[DroneController] Bomb attack complete, returning to patrol");
 
-            // 阶段5: 等待时机进行自杀攻击
+            ResetAttackStateAfterNonLethalAttack();
+        }
+
+        private IEnumerator SuicideOnlyAttackSequence()
+        {
+            if (droneData == null || targetTransform == null) yield break;
+
+            Debug.Log("[DroneController] Suicide attack mode selected, preparing direct dive");
             currentAttackPhase = AttackPhase.WaitingForSuicide;
             yield return new WaitForSeconds(droneData.suicideWaitTime);
 
             Debug.Log("[DroneController] Starting suicide attack");
 
-            // 阶段6: 自杀攻击
             currentAttackPhase = AttackPhase.SuicideAttack;
-            StartCoroutine(SuicideAttack());
+            yield return SuicideAttack();
         }
 
         /// <summary>
@@ -569,33 +599,54 @@ namespace GameStructureSO.Game.Escape.Controllers
                 
                 // 这里可以添加炸弹的物理逻辑
                 // 简化处理：直接爆炸
-                StartCoroutine(ExplodeBomb(bomb, targetPos, droneData.bombRadius));
+                StartCoroutine(ExplodeBomb(bomb, targetPos, droneData.bombRadius, bombSpawnPos));
             }
         }
 
         /// <summary>
         /// 炸弹爆炸
         /// </summary>
-        private IEnumerator ExplodeBomb(GameObject bomb, Vector3 targetPos, float radius)
+        private IEnumerator ExplodeBomb(GameObject bomb, Vector3 targetPos, float radius, Vector3 dronePositionAtRelease)
         {
             // 等待炸弹落地（简化处理）
             yield return new WaitForSeconds(1f);
+
+            Vector3 impactPosition = ResolveBombImpactPosition(dronePositionAtRelease, targetPos);
 
             // 检查玩家是否在爆炸范围内
             SoldierController player = FindObjectOfType<SoldierController>();
             if (player != null)
             {
-                float distance = Vector3.Distance(player.transform.position, targetPos);
+                float distance = Vector3.Distance(player.transform.position, impactPosition);
                 if (distance <= radius)
                 {
-                    player.TakeDamage(droneData.bombDamage, targetPos);
+                    if (EscapeManager.Instance != null)
+                    {
+                        EscapeManager.Instance.OnAttackImpactImminent(
+                            droneData,
+                            impactPosition,
+                            AttackType.Bomb,
+                            droneData.bombDamage,
+                            dronePositionAtRelease,
+                            impactPosition
+                        );
+                    }
+
+                    player.TakeDamage(
+                        droneData.bombDamage,
+                        impactPosition,
+                        AttackType.Bomb,
+                        droneData,
+                        dronePositionAtRelease,
+                        impactPosition
+                    );
                 }
             }
 
             // 创建爆炸效果
             if (droneData.explosionEffect != null)
             {
-                GameObject explosion = Instantiate(droneData.explosionEffect, targetPos, Quaternion.identity);
+                GameObject explosion = Instantiate(droneData.explosionEffect, impactPosition, Quaternion.identity);
                 
                 // 确保AudioSource播放（在自身或子对象中查找）
                 AudioSource audioSource = explosion.GetComponent<AudioSource>();
@@ -636,6 +687,22 @@ namespace GameStructureSO.Game.Escape.Controllers
             Destroy(bomb);
         }
 
+        private Vector3 ResolveBombImpactPosition(Vector3 bombStartPosition, Vector3 targetPos)
+        {
+            Vector3 movement = targetPos - bombStartPosition;
+            if (TryFindBlockingHit(
+                    bombStartPosition,
+                    movement,
+                    Mathf.Max(0.01f, droneData.bombImpactProbeRadius),
+                    out BlockingHit hit,
+                    false))
+            {
+                return hit.point;
+            }
+
+            return targetPos;
+        }
+
         /// <summary>
         /// 自杀攻击
         /// </summary>
@@ -643,19 +710,80 @@ namespace GameStructureSO.Game.Escape.Controllers
         {
             if (targetTransform == null) yield break;
 
-            Vector3 startPos = transform.position;
-            Vector3 targetPos = targetTransform.position;
-            float distance = Vector3.Distance(startPos, targetPos);
-            float duration = distance / droneData.suicideSpeed;
+            Vector3 targetBasePos = targetTransform.position;
+            Vector3 approachDirection = RandomHorizontalDirection();
+            float approachDistance = Random.Range(
+                droneData.suicideApproachMinDistance,
+                Mathf.Max(droneData.suicideApproachMinDistance, droneData.suicideApproachMaxDistance)
+            );
+            float approachHeight = Random.Range(
+                droneData.suicideApproachMinHeight,
+                Mathf.Max(droneData.suicideApproachMinHeight, droneData.suicideApproachMaxHeight)
+            );
+            Vector3 attackStartPos = targetBasePos + approachDirection * approachDistance + Vector3.up * approachHeight;
 
-            Debug.Log($"[DroneController] Starting suicide attack. Distance: {distance:F1}m, Duration: {duration:F2}s");
+            yield return MoveToSuicideStartPoint(attackStartPos);
+
+            if (targetTransform == null) yield break;
+
+            SetDroneCollisionEnabled(false);
+
+            lastSuicideAttackStartPosition = transform.position;
+            bool slowApproach = Random.value < droneData.suicideSlowApproachChance;
+            Vector3 targetPos = slowApproach
+                ? targetTransform.position + Vector3.up * droneData.suicideBodyTargetHeight
+                : targetTransform.position;
+
+            float speed = slowApproach ? droneData.suicideSlowApproachSpeed : droneData.suicideSpeed;
+            Vector3 startPos = transform.position;
+            float distance = Vector3.Distance(startPos, targetPos);
+            float duration = Mathf.Max(0.1f, distance / Mathf.Max(0.1f, speed));
+
+            Debug.Log($"[DroneController] Starting suicide attack. Mode={(slowApproach ? "SlowApproach" : "Dive")}, Distance={distance:F1}m, Height={approachHeight:F1}m, Duration={duration:F2}s");
 
             float elapsed = 0f;
             while (elapsed < duration)
             {
+                if (targetTransform != null)
+                {
+                    targetPos = slowApproach
+                        ? targetTransform.position + Vector3.up * droneData.suicideBodyTargetHeight
+                        : targetTransform.position;
+                }
+
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
-                transform.position = Vector3.Lerp(startPos, targetPos, t);
+                float t = Mathf.Clamp01(elapsed / duration);
+                if (slowApproach)
+                {
+                    t = Mathf.SmoothStep(0f, 1f, t);
+                }
+
+                Vector3 previousPosition = transform.position;
+                Vector3 nextPosition = Vector3.Lerp(startPos, targetPos, t);
+
+                ResolveSuicideMovement(
+                    previousPosition,
+                    nextPosition,
+                    targetPos,
+                    slowApproach,
+                    out Vector3 resolvedPosition,
+                    out bool shouldDetonate);
+
+                if (shouldDetonate)
+                {
+                    transform.position = resolvedPosition;
+                    transform.LookAt(targetPos);
+
+                    if (slowApproach)
+                    {
+                        yield return WaitBeforeSlowDetonation();
+                    }
+
+                    OnSuicideExplosion(resolvedPosition);
+                    yield break;
+                }
+
+                transform.position = resolvedPosition;
                 transform.LookAt(targetPos);
 
                 yield return null;
@@ -663,11 +791,305 @@ namespace GameStructureSO.Game.Escape.Controllers
 
             Debug.Log("[DroneController] Reached target, exploding");
 
-            // 到达目标位置，等待一小段时间让玩家看到碰撞
-            yield return new WaitForSeconds(0.2f);
+            if (slowApproach)
+            {
+                yield return WaitBeforeSlowDetonation();
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.2f);
+            }
 
             // 爆炸
             OnSuicideExplosion(targetPos);
+        }
+
+        private IEnumerator WaitBeforeSlowDetonation()
+        {
+            float delay = Random.Range(
+                droneData.suicideSlowDetonationDelayRange.x,
+                Mathf.Max(droneData.suicideSlowDetonationDelayRange.x, droneData.suicideSlowDetonationDelayRange.y)
+            );
+            yield return new WaitForSeconds(delay);
+        }
+
+        private IEnumerator MoveToSuicideStartPoint(Vector3 attackStartPos)
+        {
+            float speed = Mathf.Max(0.1f, droneData.suicideSetupSpeed);
+
+            while (Vector3.Distance(transform.position, attackStartPos) > droneData.arrivalThreshold)
+            {
+                MoveDroneWithObstacleAvoidance(attackStartPos, speed);
+                transform.LookAt(attackStartPos);
+                yield return null;
+            }
+        }
+
+        private void MoveDroneWithObstacleAvoidance(Vector3 targetPosition, float speed)
+        {
+            Vector3 toTarget = targetPosition - transform.position;
+            float distanceToTarget = toTarget.magnitude;
+            if (distanceToTarget <= 0.001f) return;
+
+            Vector3 direction = toTarget / distanceToTarget;
+            float step = Mathf.Min(speed * Time.deltaTime, distanceToTarget);
+            Vector3 desiredMovement = direction * step;
+            Vector3 resolvedMovement = ResolveObstacleAvoidanceMovement(transform.position, desiredMovement);
+            transform.position += resolvedMovement;
+        }
+
+        private Vector3 ResolveObstacleAvoidanceMovement(Vector3 origin, Vector3 desiredMovement)
+        {
+            float movementDistance = desiredMovement.magnitude;
+            if (movementDistance <= 0.001f) return desiredMovement;
+
+            Vector3 direction = desiredMovement / movementDistance;
+            float probeRadius = Mathf.Max(0.01f, droneData.obstacleAvoidanceProbeRadius);
+
+            if (!TryFindBlockingHit(origin, desiredMovement, probeRadius, out BlockingHit hit, true))
+            {
+                return desiredMovement;
+            }
+
+            if (Vector3.Distance(origin, hit.point) <= 0.001f)
+            {
+                Vector3 recoveryDirection = (hit.normal + Vector3.up * droneData.obstacleAvoidanceUpBias).normalized;
+                if (recoveryDirection.sqrMagnitude < 0.001f)
+                {
+                    recoveryDirection = Vector3.up;
+                }
+                return recoveryDirection * movementDistance;
+            }
+
+            Vector3 around = Vector3.ProjectOnPlane(direction, hit.normal);
+            if (around.sqrMagnitude < 0.001f)
+            {
+                around = Vector3.Cross(Vector3.up, direction);
+            }
+
+            Vector3 side = Vector3.Cross(Vector3.up, hit.normal);
+            if (Vector3.Dot(side, direction) < 0f)
+            {
+                side = -side;
+            }
+
+            Vector3 avoidanceDirection =
+                around.normalized +
+                side.normalized * droneData.obstacleAvoidanceSideBias +
+                Vector3.up * droneData.obstacleAvoidanceUpBias;
+
+            if (avoidanceDirection.sqrMagnitude < 0.001f)
+            {
+                avoidanceDirection = Vector3.up;
+            }
+
+            return avoidanceDirection.normalized * movementDistance;
+        }
+
+        private Vector3 RandomHorizontalDirection()
+        {
+            float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)).normalized;
+        }
+
+        private void ResolveSuicideMovement(
+            Vector3 previousPosition,
+            Vector3 desiredPosition,
+            Vector3 targetPos,
+            bool slowApproach,
+            out Vector3 resolvedPosition,
+            out bool shouldDetonate)
+        {
+            float detonationDistance = slowApproach
+                ? droneData.suicideSlowDetonationDistance
+                : droneData.suicideDiveDetonationDistance;
+
+            if (Vector3.Distance(desiredPosition, targetPos) <= detonationDistance)
+            {
+                resolvedPosition = desiredPosition;
+                shouldDetonate = true;
+                return;
+            }
+
+            Vector3 movement = desiredPosition - previousPosition;
+            float movementDistance = movement.magnitude;
+            if (movementDistance <= 0.001f)
+            {
+                resolvedPosition = desiredPosition;
+                shouldDetonate = false;
+                return;
+            }
+
+            if (TryFindBlockingHit(
+                    previousPosition,
+                    movement,
+                    droneData.suicideImpactProbeRadius,
+                    out BlockingHit hit,
+                    false))
+            {
+                if (hit.collider.GetComponentInParent<SoldierController>() != null ||
+                    (!slowApproach && Vector3.Distance(previousPosition, targetPos) <= droneData.suicideTerminalDistance))
+                {
+                    resolvedPosition = hit.point;
+                    shouldDetonate = true;
+                    return;
+                }
+
+                resolvedPosition = GetObstacleAvoidancePosition(previousPosition, movement, hit.normal, movementDistance);
+                shouldDetonate = false;
+                return;
+            }
+
+            resolvedPosition = desiredPosition;
+            shouldDetonate = false;
+        }
+
+        private bool TryFindBlockingHit(Vector3 origin, Vector3 movement, float radius, out BlockingHit hit, bool ignorePlayer)
+        {
+            hit = new BlockingHit();
+
+            float movementDistance = movement.magnitude;
+            if (movementDistance <= 0.001f)
+            {
+                return false;
+            }
+
+            Vector3 direction = movement / movementDistance;
+            int layerMask = droneData.obstacleLayerMask.value;
+            float safeRadius = Mathf.Max(0.01f, radius);
+
+            if (Physics.SphereCast(
+                    origin,
+                    safeRadius,
+                    direction,
+                    out RaycastHit sphereHit,
+                    movementDistance + safeRadius,
+                    layerMask,
+                    QueryTriggerInteraction.Ignore) &&
+                IsBlockingHit(sphereHit.collider, ignorePlayer))
+            {
+                hit = BlockingHit.FromRaycastHit(sphereHit);
+                return true;
+            }
+
+            if (Physics.Linecast(
+                    origin,
+                    origin + movement,
+                    out RaycastHit lineHit,
+                    layerMask,
+                    QueryTriggerInteraction.Ignore) &&
+                IsBlockingHit(lineHit.collider, ignorePlayer))
+            {
+                hit = BlockingHit.FromRaycastHit(lineHit);
+                return true;
+            }
+
+            Collider[] overlaps = Physics.OverlapSphere(
+                origin + movement,
+                safeRadius,
+                layerMask,
+                QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < overlaps.Length; i++)
+            {
+                if (!IsBlockingHit(overlaps[i], ignorePlayer)) continue;
+
+                Vector3 closestPoint = overlaps[i].ClosestPoint(origin + movement);
+                hit = new BlockingHit
+                {
+                    collider = overlaps[i],
+                    point = closestPoint,
+                    normal = (origin - closestPoint).sqrMagnitude > 0.001f
+                        ? (origin - closestPoint).normalized
+                        : Vector3.up,
+                    distance = movementDistance
+                };
+                return true;
+            }
+
+            return false;
+        }
+
+        private struct BlockingHit
+        {
+            public Collider collider;
+            public Vector3 point;
+            public Vector3 normal;
+            public float distance;
+
+            public static BlockingHit FromRaycastHit(RaycastHit hit)
+            {
+                return new BlockingHit
+                {
+                    collider = hit.collider,
+                    point = hit.point,
+                    normal = hit.normal,
+                    distance = hit.distance
+                };
+            }
+        }
+
+        private bool IsBlockingHit(Collider hitCollider, bool ignorePlayer)
+        {
+            if (hitCollider == null) return false;
+            if (IsOwnCollider(hitCollider)) return false;
+            if (ignorePlayer && hitCollider.GetComponentInParent<SoldierController>() != null) return false;
+            return true;
+        }
+
+        private Vector3 GetObstacleAvoidancePosition(Vector3 previousPosition, Vector3 movement, Vector3 obstacleNormal, float movementDistance)
+        {
+            Vector3 forwardAroundObstacle = Vector3.ProjectOnPlane(movement.normalized, obstacleNormal);
+            if (forwardAroundObstacle.sqrMagnitude < 0.001f)
+            {
+                forwardAroundObstacle = Vector3.Cross(Vector3.up, movement.normalized);
+            }
+
+            Vector3 avoidanceDirection = (forwardAroundObstacle.normalized + Vector3.up * droneData.suicideAvoidanceUpBias).normalized;
+            return previousPosition + avoidanceDirection * movementDistance;
+        }
+
+        private bool IsOwnCollider(Collider hitCollider)
+        {
+            EnsureDroneColliderCache();
+            if (hitCollider == null || droneColliders == null) return false;
+
+            for (int i = 0; i < droneColliders.Length; i++)
+            {
+                if (hitCollider == droneColliders[i])
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void SetDroneCollisionEnabled(bool enabled, bool force = false)
+        {
+            if (!force && !droneData.disableCollisionDuringSuicideAttack) return;
+
+            EnsureDroneColliderCache();
+
+            for (int i = 0; i < droneColliders.Length; i++)
+            {
+                if (droneColliders[i] != null)
+                {
+                    droneColliders[i].enabled = enabled ? droneColliderOriginalStates[i] : false;
+                }
+            }
+        }
+
+        private void EnsureDroneColliderCache()
+        {
+            if (droneColliders != null) return;
+
+            droneColliders = GetComponentsInChildren<Collider>();
+            droneColliderOriginalStates = new bool[droneColliders.Length];
+            for (int i = 0; i < droneColliders.Length; i++)
+            {
+                droneColliderOriginalStates[i] = droneColliders[i] != null && droneColliders[i].enabled;
+            }
         }
 
         /// <summary>
@@ -682,7 +1104,30 @@ namespace GameStructureSO.Game.Escape.Controllers
                 float distance = Vector3.Distance(player.transform.position, position);
                 if (distance <= droneData.suicideRadius)
                 {
-                    player.TakeDamage(droneData.suicideDamage, position);
+                    if (EscapeManager.Instance != null)
+                    {
+                        EscapeManager.Instance.OnAttackImpactImminent(
+                            droneData,
+                            position,
+                            AttackType.Suicide,
+                            droneData.suicideDamage,
+                            lastSuicideAttackStartPosition,
+                            targetTransform != null ? targetTransform.position : position
+                        );
+                    }
+
+                    player.TakeDamage(
+                        droneData.suicideDamage,
+                        position,
+                        AttackType.Suicide,
+                        droneData,
+                        lastSuicideAttackStartPosition,
+                        targetTransform != null ? targetTransform.position : position,
+                        true,
+                        droneData.suicideKnockbackDistance,
+                        droneData.suicideKnockbackDuration,
+                        droneData.suicideKnockbackUpVelocity
+                    );
                 }
             }
 
@@ -727,27 +1172,126 @@ namespace GameStructureSO.Game.Escape.Controllers
                 }
             }
 
-            // 触发攻击事件
-            if (EscapeManager.Instance != null)
-            {
-                EscapeManager.Instance.OnPlayerAttacked(
-                    droneData,
-                    position,
-                    AttackType.Suicide,
-                    droneData.suicideDamage,
-                    transform.position,
-                    targetTransform != null ? targetTransform.position : position
-                );
-            }
-
             // 隐藏无人机摄影机画面
             if (cameraUI != null)
             {
                 cameraUI.HideDroneCamera();
             }
 
-            // 销毁无人机
-            Destroy(gameObject);
+            if (droneData.respawnAfterSuicideExplosion)
+            {
+                StartCoroutine(RespawnAfterExplosion());
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        private IEnumerator RespawnAfterExplosion()
+        {
+            isRespawning = true;
+            hasDetectedTarget = false;
+            targetTransform = null;
+            isAttacking = false;
+            currentAttackPhase = AttackPhase.None;
+            isLosingTracking = false;
+            loseTrackingTimer = 0f;
+            SetDroneVisible(false);
+            SetDroneCollisionEnabled(false, true);
+
+            float delay = Random.Range(
+                droneData.respawnDelayRange.x,
+                Mathf.Max(droneData.respawnDelayRange.x, droneData.respawnDelayRange.y)
+            );
+            yield return new WaitForSeconds(delay);
+
+            if (EscapeManager.Instance != null && EscapeManager.Instance.HasRoundEnded)
+            {
+                yield break;
+            }
+
+            SelectAttackTypeForRun();
+            transform.position = PickRespawnPosition();
+            transform.rotation = Quaternion.identity;
+            SetDroneVisible(true);
+            SetDroneCollisionEnabled(true, true);
+            InitializePatrolAfterRespawn();
+            isRespawning = false;
+
+            Debug.Log($"[DroneController] Drone respawned after {delay:F1}s. AttackType={selectedAttackType}");
+        }
+
+        private Vector3 PickRespawnPosition()
+        {
+            Vector3 center = patrolCenter;
+            SoldierController player = FindFirstObjectByType<SoldierController>();
+            if (player != null)
+            {
+                center = player.transform.position;
+            }
+            patrolCenter = center;
+
+            Vector3 direction = RandomHorizontalDirection();
+            float distance = Random.Range(
+                droneData.respawnMinDistance,
+                Mathf.Max(droneData.respawnMinDistance, droneData.respawnMaxDistance)
+            );
+
+            Vector3 position = center + direction * distance;
+            position.y = droneData.respawnHeight;
+            return position;
+        }
+
+        private void InitializePatrolAfterRespawn()
+        {
+            patrolPoints = null;
+            currentPatrolIndex = 0;
+            hasReachedRandomTarget = true;
+            randomPatrolWaitTimer = 0f;
+            lastDetectionCheck = Time.time;
+            SelectNewRandomPatrolTarget();
+        }
+
+        private void SetDroneVisible(bool visible)
+        {
+            if (droneRenderers == null)
+            {
+                droneRenderers = GetComponentsInChildren<Renderer>();
+                droneRendererOriginalStates = new bool[droneRenderers.Length];
+                for (int i = 0; i < droneRenderers.Length; i++)
+                {
+                    droneRendererOriginalStates[i] = droneRenderers[i] != null && droneRenderers[i].enabled;
+                }
+            }
+
+            for (int i = 0; i < droneRenderers.Length; i++)
+            {
+                if (droneRenderers[i] != null)
+                {
+                    droneRenderers[i].enabled = visible ? droneRendererOriginalStates[i] : false;
+                }
+            }
+
+            if (droneCamera != null)
+            {
+                droneCamera.enabled = false;
+            }
+        }
+
+        private void ResetAttackStateAfterNonLethalAttack()
+        {
+            hasDetectedTarget = false;
+            targetTransform = null;
+            isAttacking = false;
+            currentAttackPhase = AttackPhase.None;
+            isLosingTracking = false;
+            loseTrackingTimer = 0f;
+
+            if (cameraUI != null)
+            {
+                cameraUI.HideDroneCamera();
+            }
         }
 
         /// <summary>
@@ -766,6 +1310,7 @@ namespace GameStructureSO.Game.Escape.Controllers
                 StopAllCoroutines();
                 isAttacking = false;
                 currentAttackPhase = AttackPhase.None;
+                SetDroneCollisionEnabled(true);
             }
 
             // 隐藏无人机摄影机画面
@@ -811,4 +1356,3 @@ namespace GameStructureSO.Game.Escape.Controllers
         }
     }
 }
-

@@ -1,5 +1,6 @@
 using UnityEngine;
 using GameStructureSO.Game.Escape.Data;
+using GameStructureSO.Game.Escape.Events;
 using GameStructureSO.Game.Escape.Managers;
 using StarterAssets;
 
@@ -49,6 +50,16 @@ namespace GameStructureSO.Game.Escape.Controllers
         [Tooltip("Animator 中表示姿态的参数字符串（Float：0 站立，0.5 半蹲，1 匍匐）")]
         [SerializeField] private string postureParameterName = "Posture";
 
+        [Header("Death Dynamics")]
+        [Tooltip("血量归零时启用 ragdoll 或根节点物理倒地。若未指定，会在运行时自动添加。")]
+        [SerializeField] private SoldierDeathDynamics deathDynamics;
+
+        [Tooltip("死亡动态的冲击力度。")]
+        [SerializeField] private float deathDynamicsImpulse = 6f;
+
+        [Tooltip("死亡动态的旋转力度。")]
+        [SerializeField] private float deathDynamicsTorque = 12f;
+
         [Header("State")]
         [Tooltip("当前掩体加成")]
         private float currentCoverBonus = 0f;
@@ -82,6 +93,9 @@ namespace GameStructureSO.Game.Escape.Controllers
             characterController = GetComponent<CharacterController>();
             thirdPersonController = GetComponent<ThirdPersonController>();
             starterAssetsInputs = GetComponent<StarterAssetsInputs>();
+            deathDynamics = GetComponent<SoldierDeathDynamics>();
+            if (deathDynamics == null)
+                deathDynamics = gameObject.AddComponent<SoldierDeathDynamics>();
 
             if (soldierData == null && EscapeManager.Instance != null)
             {
@@ -468,6 +482,50 @@ namespace GameStructureSO.Game.Escape.Controllers
         /// </summary>
         public void TakeDamage(float damage, Vector3 damagePosition)
         {
+            TakeDamage(
+                damage,
+                damagePosition,
+                AttackType.Bomb,
+                null,
+                transform.position + Vector3.up * 10f,
+                transform.position
+            );
+        }
+
+        public void TakeDamage(
+            float damage,
+            Vector3 damagePosition,
+            AttackType attackType,
+            DroneData drone,
+            Vector3 dronePosition,
+            Vector3 targetPosition)
+        {
+            TakeDamage(
+                damage,
+                damagePosition,
+                attackType,
+                drone,
+                dronePosition,
+                targetPosition,
+                false,
+                0f,
+                0f,
+                0f
+            );
+        }
+
+        public void TakeDamage(
+            float damage,
+            Vector3 damagePosition,
+            AttackType attackType,
+            DroneData drone,
+            Vector3 dronePosition,
+            Vector3 targetPosition,
+            bool useCustomKnockback,
+            float customKnockbackDistance,
+            float customKnockbackDuration,
+            float customKnockbackUpVelocity)
+        {
             if (soldierData != null && characterController != null)
             {
                 Vector3 away = (transform.position - damagePosition);
@@ -475,8 +533,20 @@ namespace GameStructureSO.Game.Escape.Controllers
                 if (away.sqrMagnitude < 0.01f)
                     away = transform.forward * -1f;
                 away.Normalize();
-                knockbackVelocity = away * soldierData.knockbackForceHorizontal + Vector3.up * soldierData.knockbackForceUp;
-                knockbackTimeLeft = soldierData.knockbackDurationSeconds;
+
+                if (useCustomKnockback)
+                {
+                    float duration = Mathf.Max(0.05f, customKnockbackDuration);
+                    float horizontalSpeed = Mathf.Max(0f, customKnockbackDistance) / duration;
+                    knockbackVelocity = away * horizontalSpeed + Vector3.up * Mathf.Max(0f, customKnockbackUpVelocity);
+                    knockbackTimeLeft = duration;
+                }
+                else
+                {
+                    knockbackVelocity = away * soldierData.knockbackForceHorizontal + Vector3.up * soldierData.knockbackForceUp;
+                    knockbackTimeLeft = soldierData.knockbackDurationSeconds;
+                }
+
                 deadFalling = false;
                 SetControlEnabled(false);
             }
@@ -484,14 +554,30 @@ namespace GameStructureSO.Game.Escape.Controllers
             if (EscapeManager.Instance != null && EscapeManager.Instance.GameData != null)
             {
                 EscapeManager.Instance.OnPlayerAttacked(
-                    null,
+                    drone,
                     damagePosition,
-                    Escape.Events.AttackType.Bomb,
+                    attackType,
                     damage,
-                    transform.position + Vector3.up * 10f,
-                    transform.position
+                    dronePosition,
+                    targetPosition
                 );
             }
+        }
+
+        /// <summary>
+        /// 血量归零后的死亡表现入口。由 EscapeManager 在扣血完成后调用，以便拿到准确的致命攻击方向。
+        /// </summary>
+        public void PlayDeathDynamics(Vector3 impactPosition, Vector3 attackDirection)
+        {
+            knockbackTimeLeft = 0f;
+            knockbackVelocity = Vector3.zero;
+            deadFalling = false;
+            SetControlEnabled(false);
+
+            if (deathDynamics == null)
+                deathDynamics = GetComponent<SoldierDeathDynamics>() ?? gameObject.AddComponent<SoldierDeathDynamics>();
+
+            deathDynamics.PlayDeath(impactPosition, attackDirection, deathDynamicsImpulse, deathDynamicsTorque);
         }
 
         /// <summary>
@@ -542,4 +628,3 @@ namespace GameStructureSO.Game.Escape.Controllers
         public bool ControlEnabled => controlEnabled;
     }
 }
-

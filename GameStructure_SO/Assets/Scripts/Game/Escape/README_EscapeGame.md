@@ -60,10 +60,11 @@ Scripts/Game/Escape/
    - 每局随机一种无人机风格（Bomb / Dive）  
    - 统一攻击触发事件
 
-3. **Video 层**  
-   - `VideoClipData` / `VideoLibraryData` 维护素材库  
-   - `VideoMatchService` 基于标签权重匹配最相似素材  
-   - `VideoPlaybackManager` 负责播放、回退和异常兜底
+3. **Video 层**（自包含于 `Assets/Videos/`，可整体迁移至 DroneEscape）  
+   - `Runtime/`：`VideoClipData` / `VideoLibraryData` / `VideoMatchService` / `VideoPlaybackManager`  
+   - `Editor/`：切割、命名同步工具（菜单 `Game Structure SO → Escape`）  
+   - `Tools/`：Python 切割与 manifest 脚本  
+   - `Clips/`：命名后的成品 mp4；`ClipData/`：同步生成的 ScriptableObject
 
 4. **Exhibition 层**  
    - 展陈状态机：Attract -> Intro -> Run -> Result -> Reset  

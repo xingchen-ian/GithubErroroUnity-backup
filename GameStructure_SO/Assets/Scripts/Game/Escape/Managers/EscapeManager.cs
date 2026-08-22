@@ -65,6 +65,7 @@ namespace GameStructureSO.Game.Escape.Managers
 
         private void Start()
         {
+            EnsureVideoDependencies();
             InitializeGame();
         }
 
@@ -177,34 +178,76 @@ namespace GameStructureSO.Game.Escape.Managers
             }
 
             Debug.Log($"[EscapeManager] Player attacked. Damage: {damage}, Health: {gameData.currentHealth}");
-            TryPlayFinalAttackVideo(attackType, angleBucket, pitchDownAngle);
+            TryPlayFinalAttackVideo(attackType, angleBucket, pitchDownAngle, 0f);
 
             if (gameData.currentHealth <= 0f)
             {
                 // 立即禁用玩家控制，防止继续移动/操作
                 var soldier = FindFirstObjectByType<Controllers.SoldierController>();
                 if (soldier != null)
+                {
                     soldier.SetControlEnabled(false);
+                    soldier.PlayDeathDynamics(position, attackDirection);
+                }
 
                 // 延迟触发游戏结束，让玩家能看到完整的攻击动画
                 StartCoroutine(DelayedGameOver());
             }
         }
 
-        private void TryPlayFinalAttackVideo(AttackType attackType, AttackAngleBucket angleBucket, float pitchDownAngle)
+        public void OnAttackImpactImminent(
+            DroneData drone,
+            Vector3 position,
+            AttackType attackType,
+            float damage,
+            Vector3 dronePosition,
+            Vector3 targetPosition)
+        {
+            if (gameData == null || hasRoundEnded) return;
+
+            var angleBucket = VideoMatchService.ComputeAngleBucket(dronePosition, targetPosition, out float pitchDownAngle);
+            TryPlayFinalAttackVideo(attackType, angleBucket, pitchDownAngle, damage);
+        }
+
+        private void EnsureVideoDependencies()
+        {
+#if UNITY_EDITOR
+            if (videoLibrary == null || videoLibrary.clips == null || videoLibrary.clips.Count == 0)
+            {
+                videoLibrary = UnityEditor.AssetDatabase.LoadAssetAtPath<VideoLibraryData>(
+                    "Assets/Videos/ClipData/VideoLibrary.asset");
+            }
+#endif
+            if (videoPlaybackManager == null)
+            {
+                videoPlaybackManager = FindFirstObjectByType<VideoPlaybackManager>(FindObjectsInactive.Include);
+            }
+            if (videoPlaybackManager == null)
+            {
+                var playbackObject = new GameObject("VideoPlaybackManager");
+                videoPlaybackManager = playbackObject.AddComponent<VideoPlaybackManager>();
+            }
+        }
+
+        private void TryPlayFinalAttackVideo(AttackType attackType, AttackAngleBucket angleBucket, float pitchDownAngle, float incomingDamage)
         {
             if (!enableFinalAttackVideo || finalAttackVideoPlayed || hasRoundEnded || gameData == null) return;
-            if (gameData.currentHealth > finalAttackHealthThreshold) return;
+
+            EnsureVideoDependencies();
+
+            float predictedHealth = Mathf.Max(0f, gameData.currentHealth - incomingDamage);
+            if (predictedHealth > finalAttackHealthThreshold) return;
             if (videoLibrary == null)
             {
                 Debug.LogWarning("[EscapeManager] Video library not assigned, skip final attack video.");
                 return;
             }
-
-            if (videoPlaybackManager == null)
+            if (videoLibrary.clips == null || videoLibrary.clips.Count == 0)
             {
-                videoPlaybackManager = FindFirstObjectByType<VideoPlaybackManager>();
+                Debug.LogWarning("[EscapeManager] Video library is empty. Run Sync Video Library or generate ClipData.");
+                return;
             }
+
             if (videoPlaybackManager == null)
             {
                 Debug.LogWarning("[EscapeManager] VideoPlaybackManager not found, skip final attack video.");
@@ -311,10 +354,18 @@ namespace GameStructureSO.Game.Escape.Managers
         /// </summary>
         private IEnumerator DelayedGameOver()
         {
-            // 等待死亡动画延迟时间
-            yield return new WaitForSeconds(gameData.deathAnimationDelay);
-            
-            // 现在触发游戏结束
+            if (videoPlaybackManager != null && (videoPlaybackManager.IsPlaybackActive || finalAttackVideoPlayed))
+            {
+                while (videoPlaybackManager.IsPlaybackActive)
+                {
+                    yield return null;
+                }
+            }
+            else
+            {
+                yield return new WaitForSecondsRealtime(gameData.deathAnimationDelay);
+            }
+
             OnGameOver();
         }
 
@@ -367,13 +418,18 @@ namespace GameStructureSO.Game.Escape.Managers
                 yield break;
             }
 
-            // 尝试找到头颅（可能在士兵的子对象中，或者创建一个标记点）
-            Transform headTransform = FindHeadTransform(soldier.transform);
+            Transform deathViewTarget = null;
+            Controllers.SoldierDeathDynamics deathDynamics = soldier.GetComponent<Controllers.SoldierDeathDynamics>();
+            if (deathDynamics != null)
+                deathViewTarget = deathDynamics.GetDeathCameraTarget();
+
+            if (deathViewTarget == null)
+                deathViewTarget = FindHeadTransform(soldier.transform);
 
             // 激活死亡观察摄影机
             if (deathCameraController != null)
             {
-                deathCameraController.Activate(soldier.transform, headTransform);
+                deathCameraController.Activate(soldier.transform, deathViewTarget);
             }
             else
             {

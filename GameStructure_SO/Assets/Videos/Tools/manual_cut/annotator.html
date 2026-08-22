@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manual Video Cut Annotator</title>
+  <style>
+    :root {
+      --bg: #121418;
+      --panel: #1c1f26;
+      --border: #2d3340;
+      --text: #e8ecf1;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --accent2: #3ecf8e;
+      --warn: #ffb020;
+      --danger: #ff5d5d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+    }
+    header {
+      padding: 10px 16px 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+    header .top-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+    header .hint { color: var(--muted); font-size: 12px; }
+    header .workflow {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--accent2);
+      line-height: 1.45;
+    }
+    details.shortcuts {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    details.shortcuts summary { cursor: pointer; user-select: none; }
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      min-height: 0;
+    }
+    .panel {
+      border-right: 1px solid var(--border);
+      overflow: auto;
+      background: var(--panel);
+    }
+    .panel.right { border-right: none; border-left: 1px solid var(--border); }
+    .panel h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 12px 12px 8px;
+    }
+    .source-list { list-style: none; margin: 0; padding: 0 8px 12px; }
+    .source-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1.35;
+      border: 1px solid transparent;
+    }
+    .source-item:hover { background: #252a34; }
+    .source-item.active { border-color: var(--accent); background: #222a3a; }
+    .source-item .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: #2a3344;
+      color: var(--accent2);
+      margin-left: 4px;
+    }
+    .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+    .video-wrap {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      min-height: 120px;
+      padding: 8px;
+      overflow: hidden;
+    }
+    video {
+      max-width: 100%;
+      max-height: 100%;
+      background: #000;
+    }
+    .controls {
+      flex: 0 0 auto;
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .timeline-map {
+      position: relative;
+      height: 18px;
+      background: #11151c;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .timeline-map .seg-bar {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      background: rgba(79, 140, 255, 0.55);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    .timeline-map .seg-bar.draft {
+      background: rgba(62, 207, 142, 0.45);
+      border: 1px dashed rgba(62, 207, 142, 0.9);
+    }
+    .timeline-map .seg-bar.selected {
+      background: rgba(255, 176, 32, 0.55);
+    }
+    .timeline-map .playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+    .segment-summary {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .segment-summary strong { color: var(--accent2); }
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .time-row input[type=range] { flex: 1; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, .btn {
+      background: #2a3140;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #343c4f; }
+    button.primary { background: var(--accent); border-color: #3d74d9; color: #fff; }
+    button.success { background: #2d6a4f; border-color: #3ecf8e; }
+    button.warn { background: #5c4a1f; border-color: var(--warn); }
+    button.danger { background: #5c2a2a; border-color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    kbd {
+      background: #111;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11px;
+    }
+    .segment-list { padding: 0 8px 12px; }
+    .segment-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .segment-card.active { border-color: var(--accent); }
+    .segment-card .row { display: flex; gap: 6px; margin-top: 6px; }
+    .segment-card input, .segment-card select {
+      width: 100%;
+      background: #11151c;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+    .segment-card label { color: var(--muted); font-size: 11px; display: block; margin-bottom: 2px; }
+    .mark-display {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .mark-display strong { color: var(--text); }
+    .mark-display .draft-preview { color: var(--accent2); }
+    .segment-empty {
+      padding: 16px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      margin: 0 8px 12px;
+    }
+    .status-ok { color: var(--accent2); }
+    .status-err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>手动切割标注</h1>
+      <span class="hint" id="status"></span>
+    </div>
+    <div class="workflow">
+      同一视频可切 <strong>多段</strong>：播放 → 设入点 (I) → 设出点 (O) → <strong>添加片段</strong>（自动保存）→ 重复 → 导出<br>
+      导出命名：<code>Suicide_Mid_Front_Open_01_src08b256.mp4</code> → 保存到 <code>Assets/Videos/Clips/</code>
+    </div>
+    <details class="shortcuts">
+      <summary>快捷键说明</summary>
+      <kbd>Space</kbd> 播放 · <kbd>I</kbd>/<kbd>O</kbd> 入/出点 · <kbd>Enter</kbd> 添加片段 ·
+      <kbd>←</kbd>/<kbd>→</kbd> ±1s · <kbd>Shift</kbd>+方向键 ±0.1s · <kbd>S</kbd> 手动保存 · <kbd>E</kbd> 导出 · <kbd>Del</kbd> 删除选中
+    </details>
+  </header>
+
+  <main>
+    <aside class="panel">
+      <h2>源视频</h2>
+      <ul class="source-list" id="sourceList"></ul>
+    </aside>
+
+    <section class="center">
+      <div class="video-wrap">
+        <video id="player" controls preload="metadata"></video>
+      </div>
+      <div class="controls">
+        <div class="segment-summary" id="segmentSummary">本视频已标 <strong>0</strong> 段</div>
+        <div class="timeline-map" id="timelineMap"><div class="playhead" id="playhead"></div></div>
+        <div class="time-row">
+          <span id="curTime">00:00.0</span>
+          <input type="range" id="seek" min="0" max="1000" value="0" step="0.1" />
+          <span id="durTime">00:00.0</span>
+        </div>
+        <div class="mark-display">
+          <span>当前入点 <strong id="markIn">—</strong></span>
+          <span>当前出点 <strong id="markOut">—</strong></span>
+          <span>待添加 <strong id="draftPreview" class="draft-preview">—</strong></span>
+        </div>
+        <div class="btn-row">
+          <button id="btnPlay" title="Space">播放/暂停</button>
+          <button id="btnMarkIn" title="I">设入点 (I)</button>
+          <button id="btnMarkOut" title="O">设出点 (O)</button>
+          <button class="primary" id="btnAdd" title="Enter">添加片段到列表</button>
+          <button id="btnClearMarks" title="C">清除当前入出点</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button id="btnNudgeBack" title="←">-1s</button>
+          <button id="btnNudgeFwd" title="→">+1s</button>
+          <button id="btnFineBack" title="Shift+←">-0.1s</button>
+          <button id="btnFineFwd" title="Shift+→">+0.1s</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="success" id="btnSave" title="S">保存全部标注 (S)</button>
+          <button class="warn" id="btnExport" title="E">导出全部片段 (E)</button>
+          <button id="btnDryRun">预览导出</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <h2>片段列表 <span id="listCount" class="badge">0</span></h2>
+      <div class="segment-list" id="segmentList"></div>
+    </aside>
+  </main>
+
+  <script>
+    const player = document.getElementById('player');
+    const seek = document.getElementById('seek');
+    const sourceList = document.getElementById('sourceList');
+    const segmentList = document.getElementById('segmentList');
+    const statusEl = document.getElementById('status');
+    const timelineMap = document.getElementById('timelineMap');
+    const playhead = document.getElementById('playhead');
+
+    let currentFile = '';
+    let annotation = { source_file: '', source_id: '', segments: [] };
+    let markIn = null;
+    let markOut = null;
+    let selectedIndex = -1;
+    let seeking = false;
+
+    const draftKey = (file) => 'manual-cut-draft:' + file;
+
+    const saveLocalDraft = () => {
+      if (!currentFile || !annotation.segments.length) return;
+      try {
+        localStorage.setItem(draftKey(currentFile), JSON.stringify({
+          saved_at: Date.now(),
+          annotation: { ...annotation, source_file: currentFile },
+        }));
+      } catch {
+        // localStorage full or disabled — ignore
+      }
+    };
+
+    const clearLocalDraft = (file) => {
+      try { localStorage.removeItem(draftKey(file)); } catch { /* ignore */ }
+    };
+
+    const loadLocalDraft = (file) => {
+      try {
+        const raw = localStorage.getItem(draftKey(file));
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const fmt = (t) => {
+      if (t == null || Number.isNaN(t)) return '—';
+      const m = Math.floor(t / 60);
+      const s = t % 60;
+      return `${String(m).padStart(2,'0')}:${s.toFixed(1).padStart(4,'0')}`;
+    };
+
+    const setStatus = (msg, ok = true) => {
+      statusEl.textContent = msg;
+      statusEl.className = ok ? 'status-ok' : 'status-err';
+    };
+
+    async function api(path, opts = {}) {
+      let res;
+      try {
+        res = await fetch(path, {
+          headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+          ...opts,
+        });
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        if (msg === 'Failed to fetch' || err.name === 'TypeError') {
+          throw new Error('服务器未响应（可能已停止）。请在 Unity 重新点「Start Server」，然后刷新此页面');
+        }
+        throw err;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    async function loadSources() {
+      try {
+        const cfg = await api('/api/config');
+        if (cfg.naming !== 'game' || String(cfg.output_dir).includes('/Pending')) {
+          setStatus('⚠ 服务器版本过旧，请在 Unity 重新点「Start Server」后再导出', false);
+        }
+      } catch {
+        // older server without /api/config — warn on export instead
+      }
+      const data = await api('/api/sources');
+      sourceList.innerHTML = '';
+      data.sources.forEach((src) => {
+        const li = document.createElement('li');
+        li.className = 'source-item' + (src.file === currentFile ? ' active' : '');
+        const badge = src.annotated_segments > 0
+          ? `<span class="badge">${src.annotated_segments} 段</span>` : '';
+        li.innerHTML = `<div>${src.file}${badge}</div>
+          <div class="meta">${fmt(src.duration)} · ${src.source_id}</div>`;
+        li.onclick = () => selectSource(src.file);
+        sourceList.appendChild(li);
+      });
+    }
+
+    async function selectSource(file) {
+      if (currentFile && annotation.segments.length) {
+        // auto-save silently optional; user should save explicitly
+      }
+      currentFile = file;
+      const data = await api('/api/annotation?file=' + encodeURIComponent(file));
+      annotation = data;
+      const draft = loadLocalDraft(file);
+      if (draft && draft.annotation && Array.isArray(draft.annotation.segments)) {
+        const serverCount = (data.segments || []).length;
+        const draftCount = draft.annotation.segments.length;
+        if (draftCount > serverCount) {
+          const when = new Date(draft.saved_at || 0).toLocaleString();
+          if (confirm(`发现本地草稿（${draftCount} 段，${when}），比服务器上的 ${serverCount} 段更多。\n是否恢复草稿？`)) {
+            annotation = draft.annotation;
+            setStatus(`已恢复本地草稿 ${draftCount} 段（尚未写入磁盘，请点保存）`, true);
+          }
+        }
+      }
+      markIn = null;
+      markOut = null;
+      selectedIndex = -1;
+      player.src = '/media/' + encodeURIComponent(file);
+      player.load();
+      renderSegments();
+      updateMarks();
+      await loadSources();
+      setStatus('已加载: ' + file);
+    }
+
+    function renderSegments() {
+      const count = annotation.segments.length;
+      document.getElementById('listCount').textContent = String(count);
+      document.getElementById('segmentSummary').innerHTML =
+        `本视频已标 <strong>${count}</strong> 段` +
+        (count > 0 ? ' · 可继续设入点/出点添加更多' : ' · 设入点→出点→添加片段');
+
+      segmentList.innerHTML = '';
+      if (count === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'segment-empty';
+        empty.innerHTML =
+          '还没有片段。<br>1. 播放到攻击开始 → 按 <kbd>I</kbd> 设入点<br>' +
+          '2. 播放到攻击结束 → 按 <kbd>O</kbd> 设出点<br>' +
+          '3. 点 <strong>添加片段到列表</strong>（自动保存，可重复多次）';
+        segmentList.appendChild(empty);
+      }
+
+      annotation.segments.forEach((seg, i) => {
+        const card = document.createElement('div');
+        card.className = 'segment-card' + (i === selectedIndex ? ' active' : '');
+        card.innerHTML = `
+          <div><strong>#${i + 1}</strong> ${fmt(seg.start)} → ${fmt(seg.end)} (${(seg.end - seg.start).toFixed(1)}s)</div>
+          <div class="row">
+            <div><label>开始</label><input type="number" step="0.1" data-i="${i}" data-field="start" value="${seg.start}"></div>
+            <div><label>结束</label><input type="number" step="0.1" data-i="${i}" data-field="end" value="${seg.end}"></div>
+          </div>
+          <div class="row">
+            <div><label>攻击方式</label>
+              <select data-i="${i}" data-field="attack_type">
+                ${option(seg.attack_type || 'Bomb', ['Bomb','Suicide'])}
+              </select>
+            </div>
+            <div><label>俯冲角</label>
+              <select data-i="${i}" data-field="angle_bucket">
+                ${option(seg.angle_bucket || 'Mid', ['Low','Mid','High','TopDown'])}
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label>来向（仅 Suicide）</label>
+              <select data-i="${i}" data-field="approach_direction"
+                      ${seg.attack_type !== 'Suicide' ? 'disabled' : ''}>
+                ${option(seg.approach_direction || 'Unknown', ['Unknown','Front','Left','Right','Rear'])}
+              </select>
+            </div>
+            <div><label>场景视角</label>
+              <select data-i="${i}" data-field="perspective">
+                ${option(seg.perspective || 'Outside', ['Outside','Inside','Open','Cover'])}
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label>备注</label><input data-i="${i}" data-field="notes" value="${seg.notes || ''}"></div>
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button data-jump="${i}">跳转</button>
+            <button class="danger" data-del="${i}">删除</button>
+          </div>`;
+        card.onclick = (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+          selectedIndex = i;
+          renderSegments();
+        };
+        segmentList.appendChild(card);
+      });
+
+      segmentList.querySelectorAll('input, select').forEach((el) => {
+        el.onchange = () => {
+          const i = +el.dataset.i;
+          const field = el.dataset.field;
+          annotation.segments[i][field] = el.type === 'number' ? parseFloat(el.value) : el.value;
+          if (field === 'attack_type') {
+            if (el.value !== 'Suicide') {
+              annotation.segments[i].approach_direction = 'Unknown';
+            }
+            renderSegments();
+            return;
+          }
+          saveLocalDraft();
+        };
+      });
+      segmentList.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = +btn.dataset.jump;
+          selectedIndex = i;
+          player.currentTime = annotation.segments[i].start;
+          renderSegments();
+        };
+      });
+      segmentList.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = +btn.dataset.del;
+          annotation.segments.splice(i, 1);
+          selectedIndex = -1;
+          renderSegments();
+        };
+      });
+      renderTimeline();
+      saveLocalDraft();
+    }
+
+    function option(val, choices) {
+      return choices.map((c) => `<option value="${c}" ${c === val ? 'selected' : ''}>${c}</option>`).join('');
+    }
+
+    function renderTimeline() {
+      const duration = player.duration || 0;
+      timelineMap.querySelectorAll('.seg-bar').forEach((el) => el.remove());
+      if (duration <= 0) {
+        playhead.style.left = '0%';
+        return;
+      }
+
+      annotation.segments.forEach((seg, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'seg-bar' + (i === selectedIndex ? ' selected' : '');
+        const left = (seg.start / duration) * 100;
+        const width = ((seg.end - seg.start) / duration) * 100;
+        bar.style.left = left + '%';
+        bar.style.width = Math.max(width, 0.4) + '%';
+        bar.title = `#${i + 1} ${fmt(seg.start)} → ${fmt(seg.end)}`;
+        timelineMap.appendChild(bar);
+      });
+
+      if (markIn != null && markOut != null) {
+        const start = Math.min(markIn, markOut);
+        const end = Math.max(markIn, markOut);
+        const bar = document.createElement('div');
+        bar.className = 'seg-bar draft';
+        bar.style.left = (start / duration) * 100 + '%';
+        bar.style.width = Math.max(((end - start) / duration) * 100, 0.4) + '%';
+        bar.title = `待添加 ${fmt(start)} → ${fmt(end)}`;
+        timelineMap.appendChild(bar);
+      }
+
+      const t = player.currentTime || 0;
+      playhead.style.left = Math.min(100, (t / duration) * 100) + '%';
+    }
+
+    function updateMarks() {
+      document.getElementById('markIn').textContent = fmt(markIn);
+      document.getElementById('markOut').textContent = fmt(markOut);
+      const draftEl = document.getElementById('draftPreview');
+      if (markIn != null && markOut != null) {
+        const start = Math.min(markIn, markOut);
+        const end = Math.max(markIn, markOut);
+        draftEl.textContent = `${fmt(start)} → ${fmt(end)} (${(end - start).toFixed(1)}s)`;
+      } else if (markIn != null) {
+        draftEl.textContent = `${fmt(markIn)} → ?`;
+      } else if (markOut != null) {
+        draftEl.textContent = `? → ${fmt(markOut)}`;
+      } else {
+        draftEl.textContent = '—';
+      }
+      renderTimeline();
+    }
+
+    function clearMarks() {
+      markIn = null;
+      markOut = null;
+      updateMarks();
+      setStatus('已清除当前入点/出点，可标记下一段');
+    }
+
+    async function addSegment() {
+      if (markIn == null || markOut == null) {
+        setStatus('请先设置入点和出点，再点「添加片段到列表」', false);
+        return;
+      }
+      let start = Math.min(markIn, markOut);
+      let end = Math.max(markIn, markOut);
+      if (end - start < 0.1) {
+        setStatus('片段太短（需 > 0.1 秒）', false);
+        return;
+      }
+      annotation.segments.push({
+        start: +start.toFixed(2),
+        end: +end.toFixed(2),
+        attack_type: 'Bomb',
+        angle_bucket: 'Mid',
+        approach_direction: 'Unknown',
+        perspective: 'Outside',
+        notes: '',
+      });
+      annotation.segments.sort((a, b) => a.start - b.start);
+      const n = annotation.segments.length;
+      markIn = markOut = null;
+      selectedIndex = n - 1;
+      renderSegments();
+      updateMarks();
+      setStatus(`已添加第 ${n} 段，正在自动保存…`);
+      player.currentTime = end;
+
+      const saved = await saveAnnotation({ quiet: true });
+      if (saved.ok) {
+        setStatus(`已添加并保存第 ${n} 段（共 ${saved.segments} 段）`);
+      } else {
+        setStatus(`已添加第 ${n} 段，但自动保存失败: ${saved.error}（本地草稿已保留）`, false);
+      }
+    }
+
+    async function saveAnnotation(options = {}) {
+      const { quiet = false } = options;
+      if (!currentFile) return { ok: false, error: '未选择视频' };
+      saveLocalDraft();
+      try {
+        annotation.source_file = currentFile;
+        const res = await api('/api/annotation', {
+          method: 'POST',
+          body: JSON.stringify(annotation),
+        });
+        clearLocalDraft(currentFile);
+        if (!quiet) setStatus(`已保存 ${res.segments} 段`);
+        await loadSources();
+        return { ok: true, segments: res.segments };
+      } catch (err) {
+        if (!quiet) {
+          setStatus('保存失败: ' + err.message + '（本地草稿已保留，重启服务器后可再试）', false);
+        }
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function exportCuts(dryRun = false) {
+      if (!currentFile) {
+        setStatus('请先选择左侧源视频', false);
+        return;
+      }
+      const btnExport = document.getElementById('btnExport');
+      const btnDryRun = document.getElementById('btnDryRun');
+      btnExport.disabled = true;
+      btnDryRun.disabled = true;
+      setStatus(dryRun ? '正在预览导出…' : '正在切割导出，请稍候（ffmpeg）…');
+      try {
+        await saveAnnotation();
+        const res = await api('/api/export', {
+          method: 'POST',
+          body: JSON.stringify({ source_file: currentFile, dry_run: dryRun }),
+        });
+        const names = (res.files || []).join(', ');
+        if (dryRun) {
+          setStatus(names
+            ? `预览 ${res.exported} 段 → Clips/: ${names}`
+            : `预览: 将导出 ${res.exported} 段`);
+        } else if (String(res.output_dir || '').includes('/Pending')) {
+          setStatus('导出到了旧目录 Pending/，请在 Unity 重新启动服务器后再导出', false);
+        } else {
+          setStatus(names
+            ? `已导出 ${res.exported} 段 → Clips/: ${names}`
+            : `已导出 ${res.exported} 段 → Assets/Videos/Clips/`);
+        }
+      } catch (err) {
+        setStatus('导出失败: ' + err.message, false);
+      } finally {
+        btnExport.disabled = false;
+        btnDryRun.disabled = false;
+      }
+    }
+
+    function nudge(seconds) {
+      player.currentTime = Math.max(0, Math.min(player.duration || 0, player.currentTime + seconds));
+    }
+
+    player.addEventListener('timeupdate', () => {
+      if (seeking) return;
+      document.getElementById('curTime').textContent = fmt(player.currentTime);
+      seek.value = player.currentTime;
+      renderTimeline();
+    });
+    player.addEventListener('loadedmetadata', () => {
+      seek.max = player.duration;
+      document.getElementById('durTime').textContent = fmt(player.duration);
+      renderTimeline();
+    });
+    seek.addEventListener('input', () => { seeking = true; player.currentTime = +seek.value; });
+    seek.addEventListener('change', () => { seeking = false; });
+
+    document.getElementById('btnPlay').onclick = () => player.paused ? player.play() : player.pause();
+    document.getElementById('btnMarkIn').onclick = () => { markIn = player.currentTime; updateMarks(); setStatus('已设入点 ' + fmt(markIn)); };
+    document.getElementById('btnMarkOut').onclick = () => { markOut = player.currentTime; updateMarks(); setStatus('已设出点 ' + fmt(markOut)); };
+    document.getElementById('btnAdd').onclick = addSegment;
+    document.getElementById('btnClearMarks').onclick = clearMarks;
+    document.getElementById('btnNudgeBack').onclick = () => nudge(-1);
+    document.getElementById('btnNudgeFwd').onclick = () => nudge(1);
+    document.getElementById('btnFineBack').onclick = () => nudge(-0.1);
+    document.getElementById('btnFineFwd').onclick = () => nudge(0.1);
+    document.getElementById('btnSave').onclick = saveAnnotation;
+    document.getElementById('btnExport').onclick = () => exportCuts(false);
+    document.getElementById('btnDryRun').onclick = () => exportCuts(true);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') { e.preventDefault(); player.paused ? player.play() : player.pause(); }
+      if (e.key === 'i' || e.key === 'I') { markIn = player.currentTime; updateMarks(); }
+      if (e.key === 'o' || e.key === 'O') { markOut = player.currentTime; updateMarks(); }
+      if (e.key === 'c' || e.key === 'C') { clearMarks(); }
+      if (e.key === 'Enter') { addSegment(); }
+      if (e.key === 's' || e.key === 'S') { saveAnnotation(); }
+      if (e.key === 'e' || e.key === 'E') { exportCuts(false); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(e.shiftKey ? -0.1 : -1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); nudge(e.shiftKey ? 0.1 : 1); }
+      if (e.key === 'Delete' && selectedIndex >= 0) {
+        annotation.segments.splice(selectedIndex, 1);
+        selectedIndex = -1;
+        renderSegments();
+        updateMarks();
+      }
+    });
+
+    window.addEventListener('beforeunload', () => saveLocalDraft());
+
+    loadSources().catch((err) => setStatus(err.message, false));
+  </script>
+</body>
+</html>
