@@ -1,9 +1,9 @@
 :root {
-  --ink: #1c140b;
-  --faded: #5a4630;
-  --blood: #6b1c14;
-  --blood-dry: #4a1812;
-  --paper-ink-shadow: 0 1px 0 rgba(255, 236, 205, 0.22);
+  --ink: #22180f;
+  --mute: #6a5742;
+  --blood: #7a2a22;
+  --paper-pad-left: 17%;
+  --paper-pad-else: 9%;
 }
 
 * {
@@ -16,98 +16,137 @@ body {
 }
 
 body {
-  background: #0c0906;
+  background: #100c08 url("./assets/desk-mud.jpg") center / cover fixed;
   color: var(--ink);
   font-family: "Noto Serif SC", "Songti SC", serif;
-  line-height: 1.72;
 }
 
-.scene {
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.cover {
   position: relative;
-  min-height: 92vh;
+  height: 100svh;
+  min-height: 640px;
   overflow: hidden;
-  color: #f0e6d2;
+  color: #efe6d4;
 }
 
-.scene-photo {
-  position: absolute;
-  inset: 0;
+.cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 40%;
-  filter: contrast(1.08) saturate(0.92);
+  object-position: 50% 42%;
 }
 
-.scene-veil {
+.cover-frame {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7vh 8vw 8vh;
   background:
-    linear-gradient(180deg, rgba(8, 5, 2, 0.15) 0%, rgba(8, 5, 2, 0.28) 46%, rgba(8, 5, 2, 0.78) 100%);
+    linear-gradient(180deg, rgba(8, 5, 3, 0.28), transparent 28%),
+    linear-gradient(0deg, rgba(8, 5, 3, 0.55), transparent 42%);
 }
 
-.scene-copy {
-  position: relative;
-  z-index: 1;
-  max-width: 860px;
-  margin: 0 auto;
-  padding: min(46vh, 420px) 24px 48px;
-}
-
-.meta,
-.date,
-.tagline,
+.kicker,
+.wordmark,
+.cover-en,
+.folio,
 .loop,
-.tally,
-.stamp {
+.next,
+.colophon,
+.contacts figcaption,
+.print figcaption {
   font-family: "Special Elite", "Courier New", monospace;
 }
 
-.meta {
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 13px;
-  opacity: 0.86;
-}
-
-h1 {
-  font-family: "Ma Shan Zheng", cursive;
-  font-size: clamp(4rem, 12vw, 8rem);
-  font-weight: 400;
-  line-height: 0.9;
-  margin: 10px 0 8px;
-}
-
-.subtitle {
-  font-family: "Ma Shan Zheng", cursive;
-  font-size: clamp(1.5rem, 3vw, 2.1rem);
-  margin: 0 0 10px;
-}
-
-.tagline {
+.kicker {
   margin: 0;
-  color: #d7b09a;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  font-size: 11px;
+  opacity: 0.78;
 }
 
-.desk {
-  max-width: 1180px;
-  margin: -80px auto 0;
-  padding: 0 16px 80px;
+.wordmark {
+  margin: auto 0 0;
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+}
+
+.cover-line {
+  font-family: "Ma Shan Zheng", cursive;
+  font-size: clamp(28px, 4.2vw, 48px);
+  margin: 12px 0 8px;
+  max-width: 14em;
+}
+
+.cover-en {
+  margin: 0;
+  letter-spacing: 0.18em;
+  font-size: 13px;
+  color: #d9c4a6;
+}
+
+main {
+  padding: 9vh 4vw 4vh;
+}
+
+.spread {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 28px;
-  align-items: start;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  max-width: 1120px;
+  margin: 0 auto 9vh;
+  align-items: stretch;
 }
 
-.sheet {
+.spread-ledger {
+  grid-template-columns: 1fr;
+}
+
+.print {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4vh 3vw 0;
+}
+
+.print img {
+  width: min(100%, 420px);
+  margin: 0 auto;
+  transform: rotate(-2.4deg);
+  filter: drop-shadow(8px 18px 28px rgba(0, 0, 0, 0.55));
+}
+
+.print figcaption,
+.contacts figcaption {
+  color: #ead9b8;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  margin-top: 18px;
+  text-align: center;
+}
+
+.leaf {
   position: relative;
+  min-height: 72vh;
   isolation: isolate;
-  box-shadow:
-    0 24px 80px rgba(0, 0, 0, 0.55),
-    0 2px 0 rgba(255, 230, 190, 0.16) inset;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
 }
 
-.sheet-skin {
+.leaf-wide {
+  min-height: 0;
+}
+
+.leaf-paper {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -116,165 +155,185 @@ h1 {
   z-index: 0;
 }
 
-.sheet-ink {
+.leaf-type {
   position: relative;
   z-index: 1;
-  padding: 54px 8% 64px 13%;
+  padding: 11% var(--paper-pad-else) 12% var(--paper-pad-left);
+}
+
+.folio {
+  margin: 0 0 1.6em;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mute);
 }
 
 h2 {
   font-family: "Ma Shan Zheng", cursive;
-  font-size: 2rem;
   font-weight: 400;
-  margin: 1.6em 0 0.4em;
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 0 0 0.8em;
 }
 
-.date {
-  font-size: 12px;
-  color: var(--faded);
-  margin-bottom: 8px;
+.leaf-type p,
+.orders,
+.ledger li {
+  font-size: 16px;
+  line-height: 2;
+  margin: 0 0 1em;
+  max-width: 28em;
 }
 
-p {
-  margin: 0 0 0.9em;
-  font-size: 1.06rem;
-  text-shadow: var(--paper-ink-shadow);
+.leaf-type p.last {
+  color: var(--blood);
+  margin-bottom: 0;
 }
 
-.cut {
-  color: var(--blood-dry);
+.orders {
+  list-style: none;
+  padding: 0;
+  counter-reset: order;
+}
+
+.orders li {
+  counter-increment: order;
+  padding-left: 1.8em;
+  position: relative;
+  margin: 0 0 0.85em;
+  max-width: 28em;
+  line-height: 1.85;
+}
+
+.orders li::before {
+  content: counter(order, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  font-family: "Special Elite", monospace;
+  font-size: 11px;
+  color: var(--blood);
 }
 
 .smear {
   text-decoration: line-through;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1.5px;
 }
 
-.rules,
-.log {
+.stamp {
+  display: inline-block;
+  margin-top: 1.4em;
+  padding: 6px 10px;
+  border: 1.5px solid var(--blood);
+  color: var(--blood);
+  font-family: "Special Elite", monospace;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  transform: rotate(-2deg);
+}
+
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2.5em;
+}
+
+.ledger ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.rules li {
-  position: relative;
-  padding: 0 0 0.7em 1.4em;
-}
-
-.rules li::before {
-  content: "—";
-  position: absolute;
-  left: 0;
-  color: var(--blood);
-}
-
-.log li {
+.ledger li {
   display: grid;
-  grid-template-columns: 1.4em 1fr;
-  gap: 8px;
-  margin-bottom: 0.55em;
+  grid-template-columns: 2em 1fr;
+  gap: 0.6em;
+  margin: 0 0 0.9em;
+  line-height: 1.7;
+  max-width: none;
 }
 
-.mark {
-  font-family: "Ma Shan Zheng", cursive;
-  font-size: 1.3rem;
-}
-
-.mark.wip {
-  color: var(--blood);
-}
-
-.mark.todo {
-  color: var(--faded);
-}
-
-.priority {
-  margin-top: 18px;
-  padding: 12px 14px;
-  background: rgba(70, 22, 16, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(90, 28, 20, 0.28);
-}
-
-.tally {
-  letter-spacing: 0.2em;
-  color: var(--blood-dry);
-}
-
-footer {
-  margin-top: 36px;
-  font-size: 0.95rem;
-}
-
-footer a {
-  color: var(--blood-dry);
-}
-
-.evidence {
-  position: sticky;
-  top: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding-top: 100px;
-}
-
-.polaroid,
-.scrap {
-  margin: 0;
-  background: #efe6d2;
-  padding: 10px 10px 36px;
-  box-shadow: 4px 10px 24px rgba(0, 0, 0, 0.45);
-}
-
-.polaroid {
-  transform: rotate(3deg);
-  padding: 0;
-  background: transparent;
-}
-
-.polaroid img,
-.scrap img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.polaroid img {
-  box-shadow: 4px 12px 28px rgba(0, 0, 0, 0.5);
-}
-
-.scrap {
-  transform: rotate(-2.5deg);
-}
-
-.polaroid figcaption,
-.scrap figcaption {
-  font-family: "Ma Shan Zheng", cursive;
-  font-size: 1.05rem;
-  padding: 8px 6px 0;
-  color: #f3e6c8;
-}
-
-.scrap figcaption {
+.ledger i {
+  font-style: normal;
+  font-family: "Special Elite", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   color: var(--ink);
 }
 
-@media (max-width: 920px) {
-  .desk {
+.ledger i.warn {
+  color: var(--blood);
+}
+
+.ledger i.open {
+  color: var(--mute);
+}
+
+.next,
+.loop {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 1.4em 0 0;
+}
+
+.loop {
+  letter-spacing: 0.08em;
+}
+
+.contacts {
+  max-width: 1120px;
+  margin: 2vh auto 8vh;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.contacts figure {
+  margin: 0;
+}
+
+.contacts img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+
+.colophon {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 4vw 8vh;
+  color: #d7c4a4;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.colophon p {
+  margin: 0 0 0.4em;
+}
+
+.colophon a {
+  color: #ead9b8;
+}
+
+@media (max-width: 860px) {
+  .spread,
+  .ledger,
+  .contacts {
     grid-template-columns: 1fr;
-    margin-top: -40px;
   }
 
-  .evidence {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding-top: 0;
+  .leaf,
+  .print {
+    min-height: 0;
   }
 
-  .polaroid,
-  .scrap {
-    flex: 1 1 220px;
+  .print {
+    padding: 0 0 2vh;
+  }
+
+  .cover-frame {
+    padding: 6vh 7vw 7vh;
   }
 }
