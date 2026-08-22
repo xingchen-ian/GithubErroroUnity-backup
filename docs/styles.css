@@ -1,9 +1,8 @@
 :root {
-  --ink: #22180f;
-  --mute: #6a5742;
+  --ink: #1c140c;
+  --mute: #6b5640;
   --blood: #7a2a22;
-  --paper-pad-left: 17%;
-  --paper-pad-else: 9%;
+  --stage: #16110d;
 }
 
 * {
@@ -16,203 +15,130 @@ body {
 }
 
 body {
-  background: #100c08 url("./assets/desk-mud.jpg") center / cover fixed;
+  background: var(--stage);
   color: var(--ink);
   font-family: "Noto Serif SC", "Songti SC", serif;
 }
 
 img {
-  max-width: 100%;
   display: block;
+  max-width: 100%;
 }
 
 .cover {
   position: relative;
   height: 100svh;
-  min-height: 640px;
-  overflow: hidden;
-  color: #efe6d4;
+  min-height: 560px;
 }
 
 .cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 42%;
+  object-position: 38% 72%;
 }
 
-.cover-frame {
+.cover-caption {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 7vh 8vw 8vh;
-  background:
-    linear-gradient(180deg, rgba(8, 5, 3, 0.28), transparent 28%),
-    linear-gradient(0deg, rgba(8, 5, 3, 0.55), transparent 42%);
-}
-
-.kicker,
-.wordmark,
-.cover-en,
-.folio,
-.loop,
-.next,
-.colophon,
-.contacts figcaption,
-.print figcaption {
-  font-family: "Special Elite", "Courier New", monospace;
-}
-
-.kicker {
+  left: 6vw;
+  bottom: 7vh;
   margin: 0;
-  letter-spacing: 0.42em;
-  text-transform: uppercase;
-  font-size: 11px;
-  opacity: 0.78;
+  color: #f3ead8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
 .wordmark {
-  margin: auto 0 0;
-  font-size: clamp(28px, 4vw, 44px);
-  letter-spacing: 0.62em;
-  text-indent: 0.62em;
+  display: block;
+  font-family: "Special Elite", "Courier New", monospace;
+  font-size: 13px;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  margin-bottom: 10px;
 }
 
 .cover-line {
+  display: block;
   font-family: "Ma Shan Zheng", cursive;
-  font-size: clamp(28px, 4.2vw, 48px);
-  margin: 12px 0 8px;
-  max-width: 14em;
+  font-size: clamp(26px, 3.4vw, 40px);
 }
 
-.cover-en {
-  margin: 0;
-  letter-spacing: 0.18em;
-  font-size: 13px;
-  color: #d9c4a6;
+.stage {
+  padding: 0 5vw 12vh;
 }
 
-main {
-  padding: 9vh 4vw 4vh;
-}
-
-.spread {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  max-width: 1120px;
-  margin: 0 auto 9vh;
-  align-items: stretch;
-}
-
-.spread-ledger {
-  grid-template-columns: 1fr;
-}
-
-.print {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 4vh 3vw 0;
-}
-
-.print img {
-  width: min(100%, 420px);
-  margin: 0 auto;
-  transform: rotate(-2.4deg);
-  filter: drop-shadow(8px 18px 28px rgba(0, 0, 0, 0.55));
-}
-
-.print figcaption,
-.contacts figcaption {
-  color: #ead9b8;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  margin-top: 18px;
-  text-align: center;
-}
-
-.leaf {
+.notebook {
   position: relative;
-  min-height: 72vh;
-  isolation: isolate;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+  max-width: 720px;
+  margin: -18vh auto 0;
+  padding: 64px 56px 80px 92px;
+  background: #d7c49a url("./assets/paper-texture.jpg") center / cover no-repeat;
+  box-shadow:
+    0 1px 0 rgba(255, 240, 210, 0.28) inset,
+    0 28px 80px rgba(0, 0, 0, 0.5);
 }
 
-.leaf-wide {
-  min-height: 0;
+.polaroid {
+  float: right;
+  width: 210px;
+  margin: 0 -96px 28px 28px;
+  background: #f2ead6;
+  padding: 8px 8px 28px;
+  transform: rotate(3deg);
+  box-shadow: 4px 14px 30px rgba(0, 0, 0, 0.38);
 }
 
-.leaf-paper {
-  position: absolute;
-  inset: 0;
+.polaroid img {
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1;
   object-fit: cover;
-  z-index: 0;
+  object-position: 50% 70%;
 }
 
-.leaf-type {
-  position: relative;
-  z-index: 1;
-  padding: 11% var(--paper-pad-else) 12% var(--paper-pad-left);
+.polaroid figcaption {
+  margin: 8px 2px 0;
+  font-family: "Ma Shan Zheng", cursive;
+  font-size: 15px;
 }
 
-.folio {
-  margin: 0 0 1.6em;
+.kicker {
+  margin: 0 0 1.2em;
+  font-family: "Special Elite", monospace;
   font-size: 11px;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--mute);
 }
 
+h1,
 h2 {
   font-family: "Ma Shan Zheng", cursive;
   font-weight: 400;
-  font-size: 34px;
-  line-height: 1.15;
-  margin: 0 0 0.8em;
+  line-height: 1.2;
 }
 
-.leaf-type p,
-.orders,
-.ledger li {
-  font-size: 16px;
-  line-height: 2;
+h1 {
+  font-size: 42px;
+  margin: 0 0 0.7em;
+}
+
+h2 {
+  font-size: 28px;
+  margin: 2.4em 0 0.7em;
+  clear: none;
+}
+
+p,
+li {
+  font-size: 17px;
+  line-height: 1.9;
+  max-width: 38em;
+}
+
+p {
   margin: 0 0 1em;
-  max-width: 28em;
 }
 
-.leaf-type p.last {
-  color: var(--blood);
-  margin-bottom: 0;
-}
-
-.orders {
-  list-style: none;
-  padding: 0;
-  counter-reset: order;
-}
-
-.orders li {
-  counter-increment: order;
-  padding-left: 1.8em;
-  position: relative;
-  margin: 0 0 0.85em;
-  max-width: 28em;
-  line-height: 1.85;
-}
-
-.orders li::before {
-  content: counter(order, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 0.15em;
-  font-family: "Special Elite", monospace;
-  font-size: 11px;
+.emphasis {
   color: var(--blood);
 }
 
@@ -221,119 +147,84 @@ h2 {
   text-decoration-thickness: 1.5px;
 }
 
-.stamp {
-  display: inline-block;
-  margin-top: 1.4em;
-  padding: 6px 10px;
-  border: 1.5px solid var(--blood);
-  color: var(--blood);
-  font-family: "Special Elite", monospace;
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  transform: rotate(-2deg);
-}
-
-.ledger {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 2.5em;
-}
-
-.ledger ul {
-  list-style: none;
+ol,
+ul {
+  margin: 0 0 1em;
   padding: 0;
-  margin: 0;
+  list-style: none;
+}
+
+ol {
+  counter-reset: n;
+}
+
+ol li {
+  counter-increment: n;
+  position: relative;
+  padding-left: 2em;
+  margin-bottom: 0.65em;
+}
+
+ol li::before {
+  content: counter(n, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  font-family: "Special Elite", monospace;
+  font-size: 11px;
+  color: var(--blood);
 }
 
 .ledger li {
   display: grid;
   grid-template-columns: 2em 1fr;
-  gap: 0.6em;
-  margin: 0 0 0.9em;
-  line-height: 1.7;
-  max-width: none;
+  gap: 0.5em;
+  margin-bottom: 0.45em;
 }
 
-.ledger i {
-  font-style: normal;
+.ledger span {
   font-family: "Special Elite", monospace;
   font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--ink);
+  letter-spacing: 0.06em;
+  padding-top: 0.45em;
 }
 
-.ledger i.warn {
-  color: var(--blood);
-}
-
-.ledger i.open {
+.ledger .open {
   color: var(--mute);
 }
 
-.next,
-.loop {
-  font-size: 13px;
+.foot {
+  margin-top: 2.5em;
+  font-family: "Special Elite", monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   color: var(--mute);
-  margin: 1.4em 0 0;
-}
-
-.loop {
-  letter-spacing: 0.08em;
-}
-
-.contacts {
-  max-width: 1120px;
-  margin: 2vh auto 8vh;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-}
-
-.contacts figure {
-  margin: 0;
-}
-
-.contacts img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  line-height: 1.8;
 }
 
 .colophon {
-  max-width: 1120px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 0 4vw 8vh;
-  color: #d7c4a4;
-  font-size: 12px;
+  padding: 0 5vw 8vh;
+  font-family: "Special Elite", monospace;
+  font-size: 11px;
   letter-spacing: 0.06em;
-}
-
-.colophon p {
-  margin: 0 0 0.4em;
+  color: #b6a58a;
 }
 
 .colophon a {
-  color: #ead9b8;
+  color: #e4d3b4;
 }
 
-@media (max-width: 860px) {
-  .spread,
-  .ledger,
-  .contacts {
-    grid-template-columns: 1fr;
+@media (max-width: 760px) {
+  .notebook {
+    margin-top: -8vh;
+    padding: 48px 28px 56px 48px;
   }
 
-  .leaf,
-  .print {
-    min-height: 0;
-  }
-
-  .print {
-    padding: 0 0 2vh;
-  }
-
-  .cover-frame {
-    padding: 6vh 7vw 7vh;
+  .polaroid {
+    float: none;
+    width: min(220px, 70%);
+    margin: 0 auto 28px;
   }
 }
