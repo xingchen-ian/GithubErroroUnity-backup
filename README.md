@@ -14,6 +14,7 @@ The project uses a ScriptableObject-driven architecture and is evolving from a p
 
 ## Documentation Map
 
+- Public page (soldier field diary): `docs/index.html`
 - Framework overview: `GameStructure_SO/Assets/README.md`
 - Escape (mainline game): `GameStructure_SO/Assets/Scripts/Game/Escape/README_EscapeGame.md`
 - Farm (side test/demo): `GameStructure_SO/Assets/Scripts/Game/Farm/README_FarmGame.md`
