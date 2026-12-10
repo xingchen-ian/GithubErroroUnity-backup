@@ -33,6 +33,8 @@ MonoBehaviour:
   runningStealthPenalty: 25
   crouchStealthBonus: 20
   crawlStealthBonus: 30
+  crawlMovingStealthBonus: 5
+  crawlMovementStealthPenalty: 18
   knockbackForceHorizontal: 0.001
   knockbackForceUp: 0.1
   knockbackGravity: -1

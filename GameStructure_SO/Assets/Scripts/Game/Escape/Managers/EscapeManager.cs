@@ -60,6 +60,12 @@ namespace GameStructureSO.Game.Escape.Managers
         public SoldierData SoldierData => soldierData;
         public bool HasRoundEnded => hasRoundEnded;
 
+        /// <summary>
+        /// 士兵已阵亡或本局已结束。用于立刻打断无人机攻击（不必等 DelayedGameOver）。
+        /// </summary>
+        public bool IsPlayerDefeated =>
+            hasRoundEnded || (gameData != null && gameData.currentHealth <= 0f);
+
         private bool hasRoundEnded;
         private bool finalAttackVideoPlayed;
 
@@ -143,6 +149,8 @@ namespace GameStructureSO.Game.Escape.Managers
             Vector3 targetPosition)
         {
             if (gameData == null || hasRoundEnded) return;
+            // 已阵亡后忽略后续攻击（DelayedGameOver 期间 hasRoundEnded 仍为 false）
+            if (gameData.currentHealth <= 0f) return;
 
             gameData.TakeDamage(damage);
             var angleBucket = VideoMatchService.ComputeAngleBucket(dronePosition, targetPosition, out float pitchDownAngle);
@@ -190,8 +198,22 @@ namespace GameStructureSO.Game.Escape.Managers
                     soldier.PlayDeathDynamics(position, attackDirection);
                 }
 
+                // 立刻打断所有无人机攻击，避免血量为 0 后继续投弹
+                AbortAllDroneAttacks();
+
                 // 延迟触发游戏结束，让玩家能看到完整的攻击动画
                 StartCoroutine(DelayedGameOver());
+            }
+        }
+
+        private void AbortAllDroneAttacks()
+        {
+            Controllers.DroneController[] drones =
+                FindObjectsByType<Controllers.DroneController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < drones.Length; i++)
+            {
+                if (drones[i] != null)
+                    drones[i].AbortAttackOnPlayerDeath();
             }
         }
 

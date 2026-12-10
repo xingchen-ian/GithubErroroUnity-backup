@@ -91,9 +91,17 @@ namespace GameStructureSO.Game.Escape.Data
         [Range(0, 50)]
         public float crouchStealthBonus = 20f;
 
-        [Tooltip("匍匐时的隐蔽加成（比半蹲更高）")]
+        [Tooltip("匍匐且静止时的隐蔽加成（趴着不动更难被发现）")]
         [Range(0, 50)]
         public float crawlStealthBonus = 30f;
+
+        [Tooltip("匍匐移动时的隐蔽加成（应明显低于静止匍匐）")]
+        [Range(0, 50)]
+        public float crawlMovingStealthBonus = 5f;
+
+        [Tooltip("匍匐移动时的隐蔽惩罚（爬行时动作更显眼）")]
+        [Range(0, 50)]
+        public float crawlMovementStealthPenalty = 18f;
 
         [Header("Knockback (轰炸击飞)")]
         [Tooltip("受击时水平击飞力度（远离爆炸点）")]
@@ -113,19 +121,28 @@ namespace GameStructureSO.Game.Escape.Data
 
         /// <summary>
         /// 获取当前隐蔽值（基于状态：移动、跑步、半蹲、匍匐、掩体）
+        /// 匍匐静止：高隐蔽；匍匐移动：加成小、惩罚大，更容易被发现。
         /// </summary>
         public float GetStealthValue(bool isMoving, bool isRunning, bool isCrouching, bool isCrawling, float coverBonus = 0f)
         {
             float stealth = baseStealth + coverBonus;
 
             if (isCrawling)
-                stealth += crawlStealthBonus;
+            {
+                // 趴着不动才吃满匍匐加成；爬行时几乎没有姿态加成
+                stealth += isMoving ? crawlMovingStealthBonus : crawlStealthBonus;
+            }
             else if (isCrouching)
+            {
                 stealth += crouchStealthBonus;
+            }
 
             if (isMoving)
             {
-                stealth -= isRunning ? runningStealthPenalty : movementStealthPenalty;
+                if (isCrawling)
+                    stealth -= crawlMovementStealthPenalty;
+                else
+                    stealth -= isRunning ? runningStealthPenalty : movementStealthPenalty;
             }
 
             return Mathf.Clamp(stealth, 0f, 100f);

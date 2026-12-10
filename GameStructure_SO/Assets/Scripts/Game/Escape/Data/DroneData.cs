@@ -67,9 +67,13 @@ namespace GameStructureSO.Game.Escape.Data
         [Range(0.1f, 2f)]
         public float detectionCheckInterval = 0.5f;
 
-        [Tooltip("目标匍匐时重新发现概率倍率（0~1，越小越难被重新发现；丢失目标后再次检测时生效）")]
+        [Tooltip("目标匍匐且静止时的发现概率倍率（0~1，越小越难发现；仅趴着不动时生效）")]
         [Range(0f, 1f)]
         public float crawlRediscoveryChanceMultiplier = 0.5f;
+
+        [Tooltip("目标匍匐移动时的发现概率倍率（建议接近 1，爬行时仍较容易被发现）")]
+        [Range(0f, 1.5f)]
+        public float crawlMovingDetectionChanceMultiplier = 1f;
 
         [Header("Attack Settings")]
         [Tooltip("每次运行时随机选择攻击模式。开启后 attackMode 只作为 Inspector 里的默认显示值。")]

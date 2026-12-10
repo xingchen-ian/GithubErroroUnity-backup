@@ -103,6 +103,18 @@ Scripts/Game/Escape/
 3. 在 Build Settings 中配置 `EscapeSuccess` 与 `EscapeGameOver`。  
 4. 运行并验证基础闭环：可移动、可被发现、可受击、可胜负切场。
 
+### 被可见率 UI
+
+在 `EscapeUI` 上绑定（可选）：
+
+- **Visibility Text**：TMP 文本，显示如 `被可见率: 35% · 扫描中`
+- **Visibility Bar**：Slider（0~1）
+- **Visibility Bar Fill**：可选，进度条 Fill Image，会按危险程度绿→黄→红变色
+
+数值与无人机检测同一公式（隐蔽值、掩体倍率、匍匐倍率）；半蹲/匍匐/进掩体会实时变化。后缀含义：`Out of scan` / `Scanning` / `Locked`。
+
+**字体说明**：默认 TMP 字体（LiberationSans）不含中文，中文会显示为 □。脚本 UI 文案已改为英文。若仍见方框，检查场景里 TextMeshPro 组件的 **Text** 静态内容是否还有中文并清空。若要显示中文：导入含中文的 `.ttf` → `Window > TextMesh Pro > Font Asset Creator` 生成 Font Asset（Character Set 选 Unicode Range / Custom，含中文）→ 赋给各 TMP 组件。
+
 ## Animator 姿态说明
 
 `SoldierController` 通过 `Posture`（Float）驱动姿态：

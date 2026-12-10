@@ -26,9 +26,13 @@ MonoBehaviour:
   detectionAngle: 180
   baseDetectionChance: 30
   detectionCheckInterval: 0.5
+  crawlRediscoveryChanceMultiplier: 0.5
+  crawlMovingDetectionChanceMultiplier: 1
+  randomizeAttackMode: 1
   attackMode: 0
   bombDamage: 10
   bombRadius: 5
+  bombImpactProbeRadius: 0.2
   bombCount: 3
   bombInterval: 3
   attackHeight: 20
@@ -37,9 +41,38 @@ MonoBehaviour:
   retreatDistance: 30
   retreatSpeed: 12
   suicideWaitTime: 3
-  suicideDamage: 100
+  suicideDamage: 30
   suicideRadius: 10
   suicideSpeed: 30
+  suicideApproachMinDistance: 6
+  suicideApproachMaxDistance: 28
+  suicideApproachMinHeight: 2.5
+  suicideApproachMaxHeight: 24
+  suicideSetupSpeed: 10
+  suicideSlowApproachChance: 0.35
+  suicideSlowApproachSpeed: 3
+  suicideBodyTargetHeight: 1.1
+  suicideSlowDetonationDelayRange: {x: 0.2, y: 1.2}
+  suicideSlowDetonationDistance: 1.2
+  suicideDiveDetonationDistance: 0.6
+  suicideImpactProbeRadius: 0.35
+  suicideTerminalDistance: 5
+  suicideAvoidanceUpBias: 0.45
+  obstacleAvoidanceProbeRadius: 0.45
+  obstacleAvoidanceUpBias: 0.8
+  obstacleAvoidanceSideBias: 0.8
+  obstacleLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  disableCollisionDuringSuicideAttack: 1
+  suicideKnockbackDistance: 1
+  suicideKnockbackDuration: 0.25
+  suicideKnockbackUpVelocity: 0.6
+  respawnAfterSuicideExplosion: 1
+  respawnDelayRange: {x: 5, y: 12}
+  respawnMinDistance: 18
+  respawnMaxDistance: 45
+  respawnHeight: 18
   dronePrefab: {fileID: 0}
   bombPrefab: {fileID: 6828233377286685475, guid: 0cdc37314f1884f37b3f94c13cca767f, type: 3}
   explosionEffect: {fileID: 7187393024123294025, guid: 5f2bc166e68df974bb952c4ec5c43454, type: 3}

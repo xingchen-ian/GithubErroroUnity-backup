@@ -83,10 +83,13 @@ namespace GameStructureSO.Game.Escape.Controllers
         private float standingSprintSpeedCached;
 
         private bool controlEnabled = true;
+        private bool isDead;
 
         private Vector3 knockbackVelocity;
         private float knockbackTimeLeft;
         private bool deadFalling;
+
+        public bool IsDead => isDead;
 
         private void Awake()
         {
@@ -526,6 +529,10 @@ namespace GameStructureSO.Game.Escape.Controllers
             float customKnockbackDuration,
             float customKnockbackUpVelocity)
         {
+            // 已死后忽略后续伤害与击飞，避免二次投弹继续推动尸体
+            if (isDead) return;
+            if (EscapeManager.Instance != null && EscapeManager.Instance.IsPlayerDefeated) return;
+
             if (soldierData != null && characterController != null)
             {
                 Vector3 away = (transform.position - damagePosition);
@@ -569,6 +576,9 @@ namespace GameStructureSO.Game.Escape.Controllers
         /// </summary>
         public void PlayDeathDynamics(Vector3 impactPosition, Vector3 attackDirection)
         {
+            if (isDead) return;
+
+            isDead = true;
             knockbackTimeLeft = 0f;
             knockbackVelocity = Vector3.zero;
             deadFalling = false;

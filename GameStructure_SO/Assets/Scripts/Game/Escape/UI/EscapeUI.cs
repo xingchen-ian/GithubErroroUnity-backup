@@ -35,6 +35,16 @@ namespace GameStructureSO.Game.Escape.UI
         [Tooltip("隐蔽值进度条")]
         [SerializeField] private Slider stealthBar;
 
+        [Header("Visibility UI（无人机被可见率）")]
+        [Tooltip("被可见率文本（与无人机发现概率同一套计算）")]
+        [SerializeField] private TextMeshProUGUI visibilityText;
+
+        [Tooltip("被可见率进度条（0~1）")]
+        [SerializeField] private Slider visibilityBar;
+
+        [Tooltip("进度条填充图（可选，用于按危险程度变色）")]
+        [SerializeField] private Image visibilityBarFill;
+
         [Header("Cover UI")]
         [Tooltip("掩体信息面板")]
         [SerializeField] private GameObject coverInfoPanel;
@@ -81,16 +91,30 @@ namespace GameStructureSO.Game.Escape.UI
 
         private SoldierController player;
         private float warningDisplayTime = 0f;
+        private DroneController[] cachedDrones;
+        private float nextDroneCacheTime;
+        private const float DroneCacheInterval = 0.5f;
+
+        private static readonly Color VisibilitySafe = new Color(0.25f, 0.85f, 0.35f);
+        private static readonly Color VisibilityWarn = new Color(0.95f, 0.75f, 0.15f);
+        private static readonly Color VisibilityDanger = new Color(0.95f, 0.25f, 0.2f);
 
         private void Start()
         {
             player = FindFirstObjectByType<SoldierController>();
+            RefreshDroneCache();
             InitializeUI();
         }
 
         private void Update()
         {
             UpdateUI();
+        }
+
+        private void RefreshDroneCache()
+        {
+            cachedDrones = FindObjectsByType<DroneController>(FindObjectsSortMode.None);
+            nextDroneCacheTime = Time.time + DroneCacheInterval;
         }
 
         /// <summary>
@@ -132,7 +156,7 @@ namespace GameStructureSO.Game.Escape.UI
             // 更新生命值
             if (healthText != null)
             {
-                healthText.text = $"生命值: {gameData.currentHealth:F0}/{soldierData.maxHealth:F0}";
+                healthText.text = $"HP: {gameData.currentHealth:F0}/{soldierData.maxHealth:F0}";
             }
 
             if (healthBar != null)
@@ -143,7 +167,7 @@ namespace GameStructureSO.Game.Escape.UI
             // 更新体力
             if (staminaText != null)
             {
-                staminaText.text = $"体力: {gameData.currentStamina:F0}/100";
+                staminaText.text = $"Stamina: {gameData.currentStamina:F0}/100";
             }
 
             if (staminaBar != null)
@@ -157,7 +181,7 @@ namespace GameStructureSO.Game.Escape.UI
                 float stealth = player.GetCurrentStealth();
                 if (stealthText != null)
                 {
-                    stealthText.text = $"隐蔽值: {stealth:F0}/100";
+                    stealthText.text = $"Stealth: {stealth:F0}/100";
                 }
 
                 if (stealthBar != null)
@@ -166,22 +190,25 @@ namespace GameStructureSO.Game.Escape.UI
                 }
             }
 
+            // 更新无人机被可见率（与检测逻辑同一套公式）
+            UpdateVisibilityUI();
+
             // 更新游戏信息
             if (timeText != null)
             {
-                timeText.text = $"时间: {gameData.totalGameTime:F1}s";
+                timeText.text = $"Time: {gameData.totalGameTime:F1}s";
             }
 
             if (detectionCountText != null)
             {
-                detectionCountText.text = $"被发现: {gameData.detectionCount}次";
+                detectionCountText.text = $"Detected: {gameData.detectionCount}";
             }
 
             // 更新逃脱距离
             if (escapeDistanceText != null && player != null)
             {
                 float distance = Vector3.Distance(player.transform.position, gameData.escapePoint);
-                escapeDistanceText.text = $"距离逃脱点: {distance:F1}m";
+                escapeDistanceText.text = $"Escape: {distance:F1}m";
             }
 
             // 更新掩体信息
@@ -193,7 +220,7 @@ namespace GameStructureSO.Game.Escape.UI
                 warningPanel.SetActive(true);
                 if (warningText != null)
                 {
-                    warningText.text = "⚠️ 已被发现！";
+                    warningText.text = "DETECTED!";
                 }
             }
             else if (warningPanel != null)
@@ -203,6 +230,71 @@ namespace GameStructureSO.Game.Escape.UI
 
             // 更新游戏状态UI
             UpdateGameStateUI(gameData);
+        }
+
+        /// <summary>
+        /// 动态显示对无人机的被可见率（发现概率 0~100%）
+        /// </summary>
+        private void UpdateVisibilityUI()
+        {
+            if (visibilityText == null && visibilityBar == null) return;
+            if (player == null)
+            {
+                SetVisibilityDisplay(0f, false);
+                return;
+            }
+
+            if (Time.time >= nextDroneCacheTime || cachedDrones == null)
+                RefreshDroneCache();
+
+            float maxChance = 0f;
+            bool inAnyScan = false;
+
+            if (cachedDrones != null)
+            {
+                for (int i = 0; i < cachedDrones.Length; i++)
+                {
+                    var drone = cachedDrones[i];
+                    if (drone == null || !drone.isActiveAndEnabled) continue;
+
+                    float chance = drone.GetDetectionChanceIfScanned(player);
+                    if (chance > maxChance)
+                        maxChance = chance;
+
+                    if (drone.IsPlayerInDetectionCone(player))
+                        inAnyScan = true;
+                }
+            }
+
+            // 已被锁定时仍显示公式算出的被可见率，文案标记已锁定
+            bool isLocked = EscapeManager.Instance != null && EscapeManager.Instance.GameData != null
+                && EscapeManager.Instance.GameData.isDetected;
+            if (isLocked)
+                inAnyScan = true;
+
+            SetVisibilityDisplay(maxChance, inAnyScan, isLocked);
+        }
+
+        private void SetVisibilityDisplay(float chancePercent, bool inScan, bool isLocked = false)
+        {
+            if (visibilityText != null)
+            {
+                string scanHint = isLocked ? " · Locked"
+                    : (inScan ? " · Scanning" : " · Out of scan");
+                visibilityText.text = $"Visibility: {chancePercent:F0}%{scanHint}";
+            }
+
+            if (visibilityBar != null)
+                visibilityBar.value = Mathf.Clamp01(chancePercent / 100f);
+
+            if (visibilityBarFill != null)
+            {
+                float t = Mathf.Clamp01(chancePercent / 100f);
+                Color c = t < 0.4f
+                    ? Color.Lerp(VisibilitySafe, VisibilityWarn, t / 0.4f)
+                    : Color.Lerp(VisibilityWarn, VisibilityDanger, (t - 0.4f) / 0.6f);
+                visibilityBarFill.color = c;
+            }
         }
 
         /// <summary>
@@ -220,47 +312,41 @@ namespace GameStructureSO.Game.Escape.UI
                 var cover = player.CurrentCover.CoverData;
                 if (coverNameText != null)
                 {
-                    coverNameText.text = $"掩体: {cover.coverName}";
+                    coverNameText.text = $"Cover: {cover.coverName}";
                 }
 
                 if (coverEffectsText != null)
                 {
-                    // 显示掩体的所有效果
                     System.Text.StringBuilder effects = new System.Text.StringBuilder();
-                    
-                    // 发现概率
+
                     if (cover.isFullCover)
                     {
-                        effects.AppendLine("完全隐藏（无法被发现）");
+                        effects.AppendLine("Full cover (hidden)");
                     }
                     else
                     {
                         float detectionChance = cover.detectionChanceMultiplier * 100f;
-                        effects.AppendLine($"发现概率: {detectionChance:F0}%");
+                        effects.AppendLine($"Detect chance: {detectionChance:F0}%");
                     }
-                    
-                    // 移动速度
+
                     float speedPercent = cover.movementSpeedMultiplier * 100f;
-                    effects.AppendLine($"移动速度: {speedPercent:F0}%");
-                    
-                    // 生命值恢复
+                    effects.AppendLine($"Move speed: {speedPercent:F0}%");
+
                     if (cover.healthRegenBonus > 0f)
                     {
-                        effects.AppendLine($"生命恢复: +{cover.healthRegenBonus:F1}/s");
+                        effects.AppendLine($"HP regen: +{cover.healthRegenBonus:F1}/s");
                     }
-                    
-                    // 体力恢复
+
                     if (cover.staminaRegenBonus > 0f)
                     {
-                        effects.AppendLine($"体力恢复: +{cover.staminaRegenBonus:F1}/s");
+                        effects.AppendLine($"Stamina regen: +{cover.staminaRegenBonus:F1}/s");
                     }
-                    
-                    // 丢失追踪
+
                     if (cover.canLoseTracking)
                     {
-                        effects.AppendLine($"可丢失追踪 ({cover.loseTrackingDelay:F1}s)");
+                        effects.AppendLine($"Can lose track ({cover.loseTrackingDelay:F1}s)");
                     }
-                    
+
                     coverEffectsText.text = effects.ToString();
                 }
             }
@@ -279,12 +365,12 @@ namespace GameStructureSO.Game.Escape.UI
                         gameOverPanel.SetActive(true);
                         if (gameOverText != null)
                         {
-                            gameOverText.text = "游戏结束";
+                            gameOverText.text = "Game Over";
                         }
 
                         if (survivalTimeText != null)
                         {
-                            survivalTimeText.text = $"生存时间: {gameData.totalGameTime:F1}秒\n被发现次数: {gameData.detectionCount}次";
+                            survivalTimeText.text = $"Survived: {gameData.totalGameTime:F1}s\nDetected: {gameData.detectionCount}";
                         }
                     }
                     break;
@@ -295,7 +381,7 @@ namespace GameStructureSO.Game.Escape.UI
                         escapeSuccessPanel.SetActive(true);
                         if (escapeSuccessText != null)
                         {
-                            escapeSuccessText.text = $"逃脱成功！\n时间: {gameData.escapeTime:F1}秒";
+                            escapeSuccessText.text = $"Escaped!\nTime: {gameData.escapeTime:F1}s";
                         }
                     }
                     break;

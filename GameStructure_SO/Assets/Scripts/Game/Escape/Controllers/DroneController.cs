@@ -80,6 +80,7 @@ namespace GameStructureSO.Game.Escape.Controllers
         private Renderer[] droneRenderers;
         private bool[] droneRendererOriginalStates;
         private bool isRespawning;
+        private Coroutine attackRoutine;
 
         public AttackType SelectedAttackType => selectedAttackType;
 
@@ -136,6 +137,14 @@ namespace GameStructureSO.Game.Escape.Controllers
             // 更新摄影机位置
             UpdateCameraPosition();
 
+            // 士兵已死后停止一切攻击与发现
+            if (IsPlayerDefeated())
+            {
+                if (isAttacking || hasDetectedTarget)
+                    AbortAttackOnPlayerDeath();
+                return;
+            }
+
             // 检查是否丢失追踪
             if (hasDetectedTarget)
             {
@@ -161,6 +170,35 @@ namespace GameStructureSO.Game.Escape.Controllers
                 Patrol();
                 CheckDetection();
             }
+        }
+
+        private static bool IsPlayerDefeated()
+        {
+            return EscapeManager.Instance != null && EscapeManager.Instance.IsPlayerDefeated;
+        }
+
+        /// <summary>
+        /// 士兵阵亡后立刻中止攻击（停止投弹协程，不再追击）。
+        /// 已投下的炸弹协程保留，落地时只会播特效、不再造成伤害。
+        /// </summary>
+        public void AbortAttackOnPlayerDeath()
+        {
+            if (attackRoutine != null)
+            {
+                StopCoroutine(attackRoutine);
+                attackRoutine = null;
+            }
+
+            isAttacking = false;
+            currentAttackPhase = AttackPhase.None;
+            hasDetectedTarget = false;
+            targetTransform = null;
+            isLosingTracking = false;
+            loseTrackingTimer = 0f;
+            SetDroneCollisionEnabled(true);
+
+            if (cameraUI != null)
+                cameraUI.HideDroneCamera();
         }
 
         /// <summary>
@@ -354,6 +392,52 @@ namespace GameStructureSO.Game.Escape.Controllers
         }
 
         /// <summary>
+        /// 玩家是否在本机扫描距离与角度内
+        /// </summary>
+        public bool IsPlayerInDetectionCone(SoldierController player)
+        {
+            if (player == null || droneData == null) return false;
+            Vector3 playerPosition = player.transform.position;
+            Vector3 dronePosition = transform.position;
+            if (!droneData.IsInDetectionRange(dronePosition, playerPosition)) return false;
+            if (!droneData.IsInDetectionAngle(dronePosition, transform.forward, playerPosition)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// 若本机扫描到该士兵时的发现概率（0~100）。
+        /// 含隐蔽值、掩体倍率、匍匐倍率；完全隐藏掩体为 0。
+        /// 不检查距离/角度（供 UI 显示姿态/掩体带来的「被可见率」）。
+        /// </summary>
+        public float GetDetectionChanceIfScanned(SoldierController player)
+        {
+            if (player == null || droneData == null) return 0f;
+
+            CoverController currentCover = player.CurrentCover;
+            CoverData coverData = currentCover != null ? currentCover.CoverData : null;
+
+            if (coverData != null && coverData.isFullCover)
+                return 0f;
+
+            float playerStealth = player.GetCurrentStealth();
+            float chance = droneData.CalculateDetectionChance(playerStealth);
+
+            if (coverData != null)
+                chance *= coverData.detectionChanceMultiplier;
+
+            // 匍匐倍率：静止才大幅降低发现率；爬行时用接近 1 的倍率（默认不减免）
+            if (player.IsCrawling)
+            {
+                if (!player.IsMoving && droneData.crawlRediscoveryChanceMultiplier >= 0f)
+                    chance *= droneData.crawlRediscoveryChanceMultiplier;
+                else if (player.IsMoving && droneData.crawlMovingDetectionChanceMultiplier >= 0f)
+                    chance *= droneData.crawlMovingDetectionChanceMultiplier;
+            }
+
+            return Mathf.Clamp(chance, 0f, 100f);
+        }
+
+        /// <summary>
         /// 检查发现目标
         /// </summary>
         private void CheckDetection()
@@ -361,50 +445,17 @@ namespace GameStructureSO.Game.Escape.Controllers
             if (Time.time - lastDetectionCheck < droneData.detectionCheckInterval) return;
             lastDetectionCheck = Time.time;
 
-            // 查找玩家
             SoldierController player = FindFirstObjectByType<SoldierController>();
             if (player == null) return;
 
-            Vector3 playerPosition = player.transform.position;
-            Vector3 dronePosition = transform.position;
+            if (!IsPlayerInDetectionCone(player)) return;
 
-            // 检查距离
-            if (!droneData.IsInDetectionRange(dronePosition, playerPosition)) return;
+            float finalDetectionChance = GetDetectionChanceIfScanned(player);
+            if (finalDetectionChance <= 0f) return;
 
-            // 检查角度
-            if (!droneData.IsInDetectionAngle(dronePosition, transform.forward, playerPosition)) return;
-
-            // 获取玩家当前掩体
-            CoverController currentCover = player.CurrentCover;
-            CoverData coverData = currentCover != null ? currentCover.CoverData : null;
-
-            // 如果玩家在完全隐藏的掩体中，无法被发现
-            if (coverData != null && coverData.isFullCover)
-            {
-                return; // 完全隐藏，无法检测
-            }
-
-            // 计算基础发现概率
-            float playerStealth = player.GetCurrentStealth();
-            float baseDetectionChance = droneData.CalculateDetectionChance(playerStealth);
-
-            // 应用掩体的发现概率倍率
-            float finalDetectionChance = baseDetectionChance;
-            if (coverData != null)
-            {
-                finalDetectionChance *= coverData.detectionChanceMultiplier;
-            }
-
-            // 匍匐时（无论受伤与否）重新发现概率降低：丢失目标后再发现更难
-            if (player.IsCrawling && droneData.crawlRediscoveryChanceMultiplier >= 0f)
-            {
-                finalDetectionChance *= droneData.crawlRediscoveryChanceMultiplier;
-            }
-
-            // 随机检测
             if (Random.Range(0f, 100f) < finalDetectionChance)
             {
-                OnTargetDetected(player, playerPosition);
+                OnTargetDetected(player, player.transform.position);
             }
         }
 
@@ -437,10 +488,11 @@ namespace GameStructureSO.Game.Escape.Controllers
         private void StartAttack()
         {
             if (isAttacking) return;
+            if (IsPlayerDefeated()) return;
 
             isAttacking = true;
             currentAttackPhase = AttackPhase.MovingToTarget;
-            StartCoroutine(AttackSequence());
+            attackRoutine = StartCoroutine(AttackSequence());
         }
 
         /// <summary>
@@ -511,15 +563,22 @@ namespace GameStructureSO.Game.Escape.Controllers
         /// </summary>
         private IEnumerator AttackSequence()
         {
-            if (droneData == null || targetTransform == null) yield break;
-
-            if (selectedAttackType == AttackType.Suicide)
+            try
             {
-                yield return SuicideOnlyAttackSequence();
-                yield break;
-            }
+                if (droneData == null || targetTransform == null) yield break;
 
-            yield return BombOnlyAttackSequence();
+                if (selectedAttackType == AttackType.Suicide)
+                {
+                    yield return SuicideOnlyAttackSequence();
+                    yield break;
+                }
+
+                yield return BombOnlyAttackSequence();
+            }
+            finally
+            {
+                attackRoutine = null;
+            }
         }
 
         private IEnumerator BombOnlyAttackSequence()
@@ -549,6 +608,12 @@ namespace GameStructureSO.Game.Escape.Controllers
             
             for (int i = 0; i < bombsToDrop; i++)
             {
+                if (IsPlayerDefeated())
+                {
+                    AbortAttackOnPlayerDeath();
+                    yield break;
+                }
+
                 if (targetTransform != null)
                 {
                     DropBomb(targetTransform.position);
@@ -592,6 +657,8 @@ namespace GameStructureSO.Game.Escape.Controllers
         /// </summary>
         private void DropBomb(Vector3 targetPos)
         {
+            if (IsPlayerDefeated()) return;
+
             if (droneData.bombPrefab != null)
             {
                 Vector3 bombSpawnPos = transform.position;
@@ -613,9 +680,9 @@ namespace GameStructureSO.Game.Escape.Controllers
 
             Vector3 impactPosition = ResolveBombImpactPosition(dronePositionAtRelease, targetPos);
 
-            // 检查玩家是否在爆炸范围内
+            // 士兵已死后只保留爆炸表现，不再造成伤害
             SoldierController player = FindObjectOfType<SoldierController>();
-            if (player != null)
+            if (player != null && !IsPlayerDefeated() && !player.IsDead)
             {
                 float distance = Vector3.Distance(player.transform.position, impactPosition);
                 if (distance <= radius)
@@ -1099,7 +1166,7 @@ namespace GameStructureSO.Game.Escape.Controllers
         {
             // 检查玩家是否在爆炸范围内
             SoldierController player = FindObjectOfType<SoldierController>();
-            if (player != null)
+            if (player != null && !IsPlayerDefeated() && !player.IsDead)
             {
                 float distance = Vector3.Distance(player.transform.position, position);
                 if (distance <= droneData.suicideRadius)
@@ -1206,7 +1273,7 @@ namespace GameStructureSO.Game.Escape.Controllers
             );
             yield return new WaitForSeconds(delay);
 
-            if (EscapeManager.Instance != null && EscapeManager.Instance.HasRoundEnded)
+            if (IsPlayerDefeated())
             {
                 yield break;
             }
@@ -1307,7 +1374,12 @@ namespace GameStructureSO.Game.Escape.Controllers
             // 停止攻击
             if (isAttacking)
             {
-                StopAllCoroutines();
+                if (attackRoutine != null)
+                {
+                    StopCoroutine(attackRoutine);
+                    attackRoutine = null;
+                }
+
                 isAttacking = false;
                 currentAttackPhase = AttackPhase.None;
                 SetDroneCollisionEnabled(true);
